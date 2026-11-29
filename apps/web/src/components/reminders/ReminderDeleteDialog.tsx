@@ -31,7 +31,7 @@ const buttonClass =
 export function ReminderDeleteDialog({ open, title, plural, term, onKeep, onDelete, onCancel }: ReminderDeleteDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="max-w-[460px]" data-reminder-delete="">
+      <DialogContent className="max-w-[540px]" data-reminder-delete="">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>

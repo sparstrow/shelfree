@@ -14,7 +14,7 @@ async function remindersPageText(page: Page): Promise<string> {
   await other.goto('/reminders?view=all')
   const grid = other.getByRole('grid')
   await expect(grid).toBeVisible()
-  await expect(grid.getByRole('row')).not.toHaveCount(0)
+  await expect(grid.getByRole('row').nth(1)).toBeVisible() // past the header row: the data has loaded
   const text = (await grid.innerText()).replace(/\s+/g, ' ')
   await other.close()
   return text
