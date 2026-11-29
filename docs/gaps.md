@@ -192,23 +192,23 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
 
 ## Closed
 
-- **G-042 · Reminder times used the browser's clock** (closed 2026-11-29, PR #PRNO) — "now" for reminders comes from
+- **G-042 · Reminder times used the browser's clock** (closed 2026-11-29, PR #48) — "now" for reminders comes from
   `workspaceNow()` (`lib/workspace-clock.ts`, pure `toZoneStamp` in `domain/reminders.ts`), in the zone saved under
   Regional & format; `settingsApi` keeps it in step. The rest of the app's dates are still G-029, which should reuse it.
-- **G-043 · The generic `useList('reminders')` returned every reminder** (closed 2026-11-29, PR #PRNO) — the generic hooks
+- **G-043 · The generic `useList('reminders')` returned every reminder** (closed 2026-11-29, PR #48) — the generic hooks
   take `OpenCollection` (every collection except `reminders`), so reading reminders outside `data/queries/reminders.ts`
   is a type error. The backend still filters by session.
-- **G-044 · Employees kept its own bulk delete** (closed 2026-11-29, PR #PRNO) — Employees uses the List template's
+- **G-044 · Employees kept its own bulk delete** (closed 2026-11-29, PR #48) — Employees uses the List template's
   `bulkDelete`; referenced employees are skipped with the reason (`remove.blockedReason`) and the open-reminders
   question comes from the template.
-- **G-045 · The Vendor profile's tab strip was wider than a 1440 px screen** (closed 2026-11-29, PR #PRNO) — `RecordPage`'s
+- **G-045 · The Vendor profile's tab strip was wider than a 1440 px screen** (closed 2026-11-29, PR #48) — `RecordPage`'s
   strip (`RecordTabStrip`, rule `fitTabs`) moves tabs that don't fit into a **More ▾** menu; the open tab always stays
   in the strip. Applies to every record page (Customer has 11 tabs too).
-- **G-046 · Deleting an item from its profile had no Undo** (closed 2026-11-29, PR #PRNO) — the Item profile's delete toast
+- **G-046 · Deleting an item from its profile had no Undo** (closed 2026-11-29, PR #48) — the Item profile's delete toast
   has Undo, which puts back the item and its reminders, like the Items list.
-- **G-047 · Preview drawers didn't show a record's reminders** (closed 2026-11-29, PR #PRNO) — `RecordDrawer` takes an
+- **G-047 · Preview drawers didn't show a record's reminders** (closed 2026-11-29, PR #48) — `RecordDrawer` takes an
   optional `reminders` card and `ListPage` passes it for every list that opts in to reminders.
-- **G-048 · The delete question counted everyone's open reminders** (closed 2026-11-29, PR #PRNO) — the question counts
+- **G-048 · The delete question counted everyone's open reminders** (closed 2026-11-29, PR #48) — the question counts
   and decides only the reminders the person deleting may change (`canEdit`); other people's always stay, orphaned, and
   the dialog says how many. The backend enforces the same rule and audits each reminder.
 
