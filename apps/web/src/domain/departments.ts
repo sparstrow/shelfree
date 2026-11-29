@@ -32,6 +32,7 @@ export const BUILT_REACT_PAGES: ReadonlySet<string> = new Set([
   'production/assembly-orders',
   'people/contacts',
   'notes/notes',
+  'reminders/reminders',
 ])
 
 export interface DepartmentPageEntry {
