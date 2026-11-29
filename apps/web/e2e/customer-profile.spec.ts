@@ -147,8 +147,10 @@ test.describe('Customer profile', () => {
     await expect(page.getByText('Pournami stall', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Remove Pournami stall', exact: true }).click()
-    await expect(page.getByText('Pournami stall', { exact: true })).toHaveCount(0)
+    // The "Shipping address removed" toast names the label too, so check the address row (its Remove button), not any text.
+    await expect(page.getByRole('button', { name: 'Remove Pournami stall', exact: true })).toHaveCount(0)
     await page.reload()
+    await expect(page.getByText('Main store', { exact: true })).toBeVisible()
     await expect(page.getByText('Pournami stall', { exact: true })).toHaveCount(0)
   })
 
