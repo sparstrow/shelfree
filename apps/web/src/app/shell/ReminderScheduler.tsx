@@ -355,6 +355,17 @@ export function ReminderScheduler() {
     }
   }, [queryClient, tabId])
 
+  // A reminder that left the due list (done, snoozed or deleted anywhere — bell, page, panel, another tab)
+  // takes its toast with it, so a stale toast never offers Done on something already handled.
+  useEffect(() => {
+    const due = dueQuery.data
+    if (!due) return
+    const live = new Set(due.map(toastKey))
+    for (const key of shownKeysRef.current) {
+      if (!live.has(key)) toast.dismiss(`reminder:${key}`)
+    }
+  }, [dueQuery.data])
+
   // Re-arm whenever the reminder list, actor, settings, or channel readiness changes.
   useEffect(() => {
     void checkAndSchedule()
