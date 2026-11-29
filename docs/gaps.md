@@ -122,13 +122,6 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
 
 ### Settings ▸ Workspace part A (run 2.5a)
 
-- **G-029 · Regional & format isn't applied to the app's display** — currency, number format, date format, time zone and week
-  start are saved (`settings.regional`), but `money()`, `int()` and `fmtDate()` in `src/lib/format.ts` still print en-IN, ₹ and
-  `Jul 12, 2026`; `todayLocal()` uses the browser's zone. The prototype's default date format (`DD/MM/YYYY`) is not the app's
-  current output, so wiring would change every date on screen. Reminders already read the workspace zone through
-  `lib/workspace-clock.ts`; reuse it. Pure formatters (`formatMoneyAs`, `formatNumberAs`,
-  `formatDateAs`) exist and are tested. *Fix by:* a task that decides the visible default, reads the block through one
-  provider in `lib/format.ts` and re-renders on change; `docs/regional/README.md`.
 - **G-030 · Most terminology renames aren't read by screens** — only the Location wording (Locations section, Stock by Location
   page, item card and Items drawer headings) reads `terms`. Modules, the other records, Favorites and field labels have rows in
   Settings ▸ Terminology but the UI keeps its fixed wording; the *Lot/Batch* row stays hidden until Modules & capabilities
@@ -171,11 +164,9 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
   document lines* saves `me.showTaxSplit`, but the purchase document lines always show one compact tax tag (no CGST /
   SGST / IGST amount columns exist). *Fix by:* the finance-for-purchase stage, when lines get the split columns.
   `docs/personal-settings/README.md`.
-- **G-039 · Personal language, locale and formats are saved, not applied** — Language & region stores `language`,
-  `locale`, `dateFmt`, `numFmt`; the app is English only and `lib/format.ts` still prints one format (see G-029).
-  `resolveRegional(workspace, me)` is the one resolver (tested) and the section shows what "Workspace default" resolves
-  to; the display helpers have to call it when G-029 is fixed. *Fix by:* the G-029 task (read the resolved block through
-  one provider), then translation work for language.
+- **G-039 · Personal language and locale are saved, not applied** — Language & region stores `language` and `locale`;
+  the app is English only. (The personal date and number formats are applied since 2026-11-29 — see G-029 below.)
+  *Fix by:* translation work for language; locale then drives it.
 - **G-040 · Notifications, two-factor and sessions have no backend** — `notify*` flags and `twoFA` are stored on the
   user's record only; nothing sends an alert, enforces a second factor at sign-in, or lists real sessions (the two
   sessions are demo rows, "Sign out others" only hides them). The People ▸ Users `twoFA` column is a separate flag and is
@@ -188,15 +179,24 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
 
 ## Closed
 
+- **G-029 · Regional & format wasn't applied to the app's display** (closed 2026-11-29) — `money()`, `int()` and
+  `fmtDate()` in `lib/format.ts` now print the resolved block (workspace Regional & format, or the person's own date /
+  number choice: Workspace default, Match my device, or a format of their own — G-039's format half). Default date format
+  `DD/MM/YYYY` (5 Dec 2026 → `05/12/2026`). `todayLocal()` uses the workspace zone. `AppShell` draws the page again when
+  a save changes the format. Week start is stored but nothing shows a week yet (no calendar view); it applies when one
+  is built. Docs: `docs/regional/README.md`, `docs/personal-settings/README.md`.
+
 - **G-049 · Long browser tests timed out under many parallel workers locally** (closed 2026-11-29) — the cause was
   load, not a bug: Playwright's default of half the cores (6 here) all share one Vite dev server, so the longest
   journeys (7–13 s alone) passed the 30 s test timeout. `playwright.config.ts` now runs 4 workers locally
   (`E2E_WORKERS` overrides; CI keeps Playwright's default), and the three longest journeys (`item-units`,
-  `sales-prices` Customer prices, `settings-workspace-a` G-017) call `test.slow()`.
+  `sales-prices` Customer prices, `settings-workspace-a` G-017) call `test.slow()`. Follow-up (2026-11-29): 8–11 s journeys
+  (`people`, `saved-views-favorites`) still crossed 30 s on a loaded machine, so local runs get a 60 s test timeout;
+  CI keeps 30 s.
 
 - **G-042 · Reminder times used the browser's clock** (closed 2026-11-29, PR #48) — "now" for reminders comes from
   `workspaceNow()` (`lib/workspace-clock.ts`, pure `toZoneStamp` in `domain/reminders.ts`), in the zone saved under
-  Regional & format; `settingsApi` keeps it in step. The rest of the app's dates are still G-029, which should reuse it.
+  Regional & format; `settingsApi` keeps it in step. The rest of the app reuses it since G-029 closed.
 - **G-043 · The generic `useList('reminders')` returned every reminder** (closed 2026-11-29, PR #48) — the generic hooks
   take `OpenCollection` (every collection except `reminders`), so reading reminders outside `data/queries/reminders.ts`
   is a type error. The backend still filters by session.

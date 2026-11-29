@@ -62,13 +62,13 @@ test.describe('Grid multi-row bulk actions', () => {
     await dialog.getByLabel('New value', { exact: true }).fill('2026-09-15')
     await dialog.getByRole('button', { name: 'Apply to 1' }).click()
     await expect(dialog).toBeHidden()
-    await expect(page.getByRole('row', { name: /PO00006/ })).toContainText('Sep 15, 2026')
-    await expect(page.getByRole('row', { name: /PO00003/ })).toContainText('Aug 01, 2026')
+    await expect(page.getByRole('row', { name: /PO00006/ })).toContainText('15/09/2026')
+    await expect(page.getByRole('row', { name: /PO00003/ })).toContainText('01/08/2026')
     await page
       .locator('.cn-toast', { hasText: 'Expected date updated on 1 purchase order' })
       .getByRole('button', { name: 'Undo' })
       .click()
-    await expect(page.getByRole('row', { name: /PO00006/ })).toContainText('Jul 27, 2026')
+    await expect(page.getByRole('row', { name: /PO00006/ })).toContainText('27/07/2026')
 
     // Right-click a selected row opens the multi-row menu; Esc closes it.
     await page.getByRole('row', { name: /PO00006/ }).click({ button: 'right' })

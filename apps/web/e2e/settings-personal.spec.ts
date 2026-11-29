@@ -133,7 +133,7 @@ test.describe('Settings ▸ Personal', () => {
     await page.goto('/settings/me-language')
     const date = page.getByLabel('Date format', { exact: true })
     await expect(date).toHaveValue('')
-    await expect(date.locator('option').first()).toHaveText('Workspace default (DD/MM/YYYY)')
+    await expect(date.locator('option').first()).toHaveText('Workspace default — 05/12/2026')
     await date.selectOption('YYYY-MM-DD')
     await save(page).click()
     await page.reload()
@@ -144,7 +144,30 @@ test.describe('Settings ▸ Personal', () => {
     await page.getByLabel('Date format', { exact: true }).selectOption('MM/DD/YYYY')
     await save(page).click()
     await page.goto('/settings/me-language')
-    await expect(page.getByLabel('Date format', { exact: true }).locator('option').first()).toHaveText('Workspace default (MM/DD/YYYY)')
+    await expect(page.getByLabel('Date format', { exact: true }).locator('option').first()).toHaveText('Workspace default — 12/05/2026')
+  })
+
+  test('formats reach the screens: workspace DD/MM/YYYY by default, Match my device, then back to the workspace', async ({ page }) => {
+    // Workspace default (Regional & format): 8 Nov 2022 reads 08/11/2022.
+    await page.goto('/purchasing/vendors/V00001')
+    await expect(page.locator('[data-field="vendorSince"]')).toContainText('08/11/2022')
+
+    // This browser runs in English (United States), so "Match my device" gives MM/DD/YYYY — previewed before saving.
+    await page.goto('/settings/me-language')
+    const date = page.getByLabel('Date format', { exact: true })
+    await expect(date.locator('option').nth(1)).toHaveText('Match my device — 12/05/2026')
+    await date.selectOption('device')
+    await page.getByLabel('Number format', { exact: true }).selectOption('device')
+    await save(page).click()
+    await page.goto('/purchasing/vendors/V00001')
+    await expect(page.locator('[data-field="vendorSince"]')).toContainText('11/08/2022')
+
+    // Back to the workspace format.
+    await page.goto('/settings/me-language')
+    await page.getByLabel('Date format', { exact: true }).selectOption('')
+    await save(page).click()
+    await page.goto('/purchasing/vendors/V00001')
+    await expect(page.locator('[data-field="vendorSince"]')).toContainText('08/11/2022')
   })
 
   test('personal defaults: landing page, validation, and the assembly defaults pre-fill a new order', async ({ page }) => {

@@ -31,7 +31,7 @@ export function noteInitials(name: string | null | undefined): string {
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?'
 }
 
-/** `Jul 12, 2026 · 14:05` from an ISO date-time. */
+/** `12/07/2026 · 14:05` (the person's date format) from an ISO date-time. */
 export function noteWhen(iso: string | null | undefined): string {
   const s = String(iso || '')
   if (!s) return ''

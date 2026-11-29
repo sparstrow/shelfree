@@ -72,7 +72,7 @@ test.describe('Vendor profile — Address & payment, Payables & blocking, Notes 
     // Read-only rows stay as text in edit mode.
     await expect(page.locator('[data-field="currency"]')).toContainText('Workspace default')
     await expect(page.locator('[data-field="currency"]').locator('input, select')).toHaveCount(0)
-    await expect(page.locator('[data-field="vendorSince"]')).toContainText('Nov 08, 2022')
+    await expect(page.locator('[data-field="vendorSince"]')).toContainText('08/11/2022')
     await expect(page.locator('[data-field="vendorSince"]').locator('input, select')).toHaveCount(0)
 
     const pinInput = page.getByLabel('PIN code', { exact: true })

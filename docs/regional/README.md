@@ -29,8 +29,17 @@ the defaults on read (`normalizeRegional`).
 - `fiscalYearLabel(date, fiscalStart)` is the one place the financial year is named: `2026-27` when it starts in April
   (25 Nov 2026 and 12 Feb 2027 are both `2026-27`), the calendar year when it starts in January. It already drives the
   invoice-number preview and the invoice-prefix length check on GST registrations (`{FY}`).
-- Pure formatters exist for the later wiring: `formatMoneyAs`, `formatNumberAs` (lakh or thousands grouping, `.` / `,` /
-  space separators), `formatDateAs` — Vitest-covered.
+- **Applied to every screen (2026-11-29, G-029 closed):** `money()`, `int()` and `fmtDate()` in `src/lib/format.ts` print
+  through the pure formatters `formatMoneyAs`, `formatNumberAs` (lakh or thousands grouping, `.` / `,` / space
+  separators) and `formatDateAs`, using the block resolved for the signed-in person (`resolveRegional`: their own date /
+  number choice, else this block). Kanalora's default is `DD/MM/YYYY` — 5 Dec 2026 reads `05/12/2026` (was
+  `Dec 05, 2026`). `settingsApi` hands the block to `lib/format.ts` on load and save; `AppShell` draws the page again
+  when it changes, so a save shows at once without a reload.
+- **Currency and time zone are never personal.** `todayLocal()` (default document dates, "today" checks) is today in
+  the workspace zone (`lib/workspace-clock.ts`), not the browser's.
+- **Documents keep the workspace format.** Anything sent to vendors or customers (PO / invoice PDFs, emails,
+  e-invoices) must use `workspaceFormat()`, never a person's choice; grid CSV exports are "what you see" and follow the
+  person.
 - **Parity note:** the prototype's *Multi-currency* row (a locked upgrade prompt to Plan & billing) is not shown — tiers
   are parked and the capability belongs to Modules & capabilities.
 
@@ -48,10 +57,10 @@ also still carries `currency … weekStart` fields — duplicates nobody reads (
 - **Audit event:** `workspace.regional.updated` (field diff). **Permission:** workspace settings (owner / admin). No PII.
 
 ### Decisions & deferred-to-backend
-- **Not applied to the app's display yet (G-029):** `money()`, `int()` and `fmtDate()` in `src/lib/format.ts` still print
-  en-IN, ₹ and `Jul 12, 2026`. The prototype's default date format `DD/MM/YYYY` is not the app's current output, so wiring
-  the formatters would change every date on screen; do it as its own task with the visible default decided.
-- Time zone only affects "today" once the formatters are wired; `todayLocal()` still uses the browser's zone.
+- **Visible default decided (2026-11-29):** `DD/MM/YYYY` (option A) — the usual Indian business style, matching GST
+  invoices and vendor bills. Applied app-wide (G-029 closed).
+- The backend renders documents, emails and e-invoices with this block only; a person's own format never leaves their
+  screens. Relative labels ("3d ago", then `Dec 5` in Activity) stay short and are not part of the date format.
 
 ## React app (2026-11-25)
 Files: `features/settings/regional/{RegionalSection.tsx,help.ts}`, `domain/regional.ts` (+ `regional.test.ts`),

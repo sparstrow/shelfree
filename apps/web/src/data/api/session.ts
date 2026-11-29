@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { DENSITY_OPTIONS, NOTIFY_CHANNEL_OPTIONS, THEME_OPTIONS, clampAssemblyQty, initials } from '@/domain/personal-preferences'
 import { REMINDER_DELIVERIES } from '@/data/schemas'
 import { reminderDeliveryFromChannel } from '@/domain/reminders'
+import { setPersonalFormats } from '@/lib/format'
 import { api } from './index'
 
 export const workspaceSchema = z.object({
@@ -215,7 +216,11 @@ export const sessionApi = {
     writeStored(WORKSPACE_KEY, parsed)
     return Promise.resolve(parsed)
   },
-  me: (): Promise<Me> => Promise.resolve(readMe()),
+  me: (): Promise<Me> => {
+    const me = readMe()
+    setPersonalFormats(me)
+    return Promise.resolve(me)
+  },
   /**
    * My settings, saved at block level: only the keys in `patch` change, on top of what is stored now, so one
    * section's save never overwrites another's. A profile change is mirrored to the matching People ▸ Users record.
@@ -236,7 +241,11 @@ export const sessionApi = {
     if ('defAssemblyQty' in patch) merged.defAssemblyQty = clampAssemblyQty(merged.defAssemblyQty)
     const parsed = meSchema.parse(merged)
     writeStored(ME_KEY, parsed)
+    setPersonalFormats(parsed)
     await mirrorProfileToUser(before, parsed)
     return parsed
   },
 }
+
+// Display formats start from the stored personal choice, before any screen asks for it.
+setPersonalFormats(readMe())

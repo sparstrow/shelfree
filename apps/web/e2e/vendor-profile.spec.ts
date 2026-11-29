@@ -65,7 +65,7 @@ test.describe('Vendor profile', () => {
     const saveButton = await page.getByRole('button', { name: 'Save changes' }).boundingBox()
     expect(saveButton?.y).toBe(buttonBefore?.y)
     // Read-only rows stay as text.
-    await expect(page.locator('[data-field="vendorSince"]')).toContainText('Nov 08, 2022')
+    await expect(page.locator('[data-field="vendorSince"]')).toContainText('08/11/2022')
 
     await page.keyboard.press('Escape')
     await expect(row.getByRole('textbox')).toHaveCount(0)

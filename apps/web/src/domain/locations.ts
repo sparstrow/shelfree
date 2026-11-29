@@ -8,6 +8,7 @@
  */
 import type { AssemblyOrder, GstRegistration, Item, PurchaseOrder, PurchaseReceipt, SalesOrder, Warehouse } from '@/data/schemas'
 import { gstStateByCode } from './gst'
+import { int } from '@/lib/format'
 import { locationRegistrationError } from './gst-registrations'
 import { normalizeFloors, validateFloors } from './location-layouts'
 
@@ -235,7 +236,7 @@ export function locationDeleteBlockReason(
   const open = usage?.openDocs ?? 0
   if (stock > 0 || open > 0) {
     const parts = [
-      stock > 0 ? `${stock.toLocaleString('en-IN')} units in stock` : '',
+      stock > 0 ? `${int(stock)} units in stock` : '',
       open > 0 ? `${open} open ${open === 1 ? 'document' : 'documents'}` : '',
     ].filter(Boolean)
     return `${parts.join(' and ')} — set it to Inactive instead.`
