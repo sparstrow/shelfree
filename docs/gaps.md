@@ -186,7 +186,8 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
 - **G-049 · Long browser tests timed out under many parallel workers locally** (closed 2026-11-29) — the cause was
   load, not a bug: Playwright's default of half the cores (6 here) all share one Vite dev server, so the longest
   journeys (7–13 s alone) passed the 30 s test timeout. `playwright.config.ts` now runs 4 workers locally
-  (`E2E_WORKERS` overrides; CI keeps Playwright's default). The six tests pass 18/18 at 4 workers.
+  (`E2E_WORKERS` overrides; CI keeps Playwright's default), and the three longest journeys (`item-units`,
+  `sales-prices` Customer prices, `settings-workspace-a` G-017) call `test.slow()`.
 
 - **G-042 · Reminder times used the browser's clock** (closed 2026-11-29, PR #48) — "now" for reminders comes from
   `workspaceNow()` (`lib/workspace-clock.ts`, pure `toZoneStamp` in `domain/reminders.ts`), in the zone saved under
