@@ -64,6 +64,18 @@ export const meSchema = z.object({
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
     .nullable()
     .default(null),
+  /** Reminders: quiet hours (personal, off by default) — my reminders due inside the window are held until it ends. */
+  quietHoursOn: z.boolean().default(false),
+  /** Quiet hours start, `HH:MM` (inclusive). */
+  quietStart: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .default('20:00'),
+  /** Quiet hours end, `HH:MM` (exclusive; may be earlier than the start — the window crosses midnight). */
+  quietEnd: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .default('08:00'),
   /** Language & region. '' = the workspace format (Settings ▸ Regional & format). */
   dateFmt: z.string(),
   numFmt: z.string(),
@@ -121,6 +133,9 @@ const ME: Me = {
   reminderDelivery: 'both',
   reminderToasts: true,
   reminderDefaultTime: null,
+  quietHoursOn: false,
+  quietStart: '20:00',
+  quietEnd: '08:00',
   dateFmt: '',
   numFmt: '',
   // The prototype's default was Warehouse · Items but only ever applied Departments; the app opens on Purchase Orders.

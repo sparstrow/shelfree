@@ -186,10 +186,17 @@ function hasFired(r: Reminder): boolean {
 /** Whether a reminder shows a toast (email alone never does; the bell still counts it). */
 export const wantsToast = (r: Pick<Reminder, 'delivery'>): boolean => r.delivery !== 'email'
 
-/** The assignee's reminders that are due and not yet delivered for the current due time, earliest first. */
-export function dueToFire(list: readonly Reminder[], userId: string, now: Stamp): Reminder[] {
+/**
+ * When a reminder is delivered to its assignee. Default: its effective due time. The scheduler passes the
+ * assignee's quiet-hours rule (`deliverAt` in `domain/quiet-hours.ts`) so a reminder due inside the window waits.
+ */
+export type DeliverWhen = (r: Reminder) => Stamp
+
+/** The assignee's reminders that are ready to deliver and not yet delivered for the current due time, earliest first. */
+export function dueToFire(list: readonly Reminder[], userId: string, now: Stamp, when: DeliverWhen = effectiveDue): Reminder[] {
+  const nowMs = stampMs(now)
   return list
-    .filter((r) => r.assigneeId === userId && isDue(r, now) && !hasFired(r))
+    .filter((r) => r.assigneeId === userId && isDue(r, now) && stampMs(when(r)) <= nowMs && !hasFired(r))
     .sort(byDue)
 }
 
@@ -197,12 +204,17 @@ export function dueToFire(list: readonly Reminder[], userId: string, now: Stamp)
  * Milliseconds until the scheduler should look again: 0 when something is due to fire now, else the wait
  * until the assignee's next effective due time, or `null` when nothing is waiting.
  */
-export function nextDueTimer(list: readonly Reminder[], userId: string, now: Stamp): number | null {
+export function nextDueTimer(
+  list: readonly Reminder[],
+  userId: string,
+  now: Stamp,
+  when: DeliverWhen = effectiveDue,
+): number | null {
   let soonest = Number.POSITIVE_INFINITY
   const nowMs = stampMs(now)
   for (const r of list) {
     if (r.assigneeId !== userId || r.status === 'done') continue
-    const due = stampMs(effectiveDue(r))
+    const due = stampMs(when(r))
     if (Number.isNaN(due)) continue
     if (due <= nowMs) {
       if (!hasFired(r)) return 0
@@ -226,10 +238,12 @@ export function batchForToast(
   list: readonly Reminder[],
   userId: string,
   now: Stamp,
+  when: DeliverWhen = effectiveDue,
 ): { single: Reminder[]; summaryCount: number } {
   const nowMs = stampMs(now)
-  const ready = dueToFire(list, userId, now).filter(wantsToast)
-  const missed = ready.filter((r) => nowMs - stampMs(effectiveDue(r)) > MISSED_GRACE_MS)
+  const ready = dueToFire(list, userId, now, when).filter(wantsToast)
+  // Lateness counts from delivery time: reminders held by quiet hours arrive on time at the window's end.
+  const missed = ready.filter((r) => nowMs - stampMs(when(r)) > MISSED_GRACE_MS)
   if (missed.length < 2) return { single: ready, summaryCount: 0 }
   const fresh = ready.filter((r) => !missed.includes(r))
   return { single: fresh, summaryCount: missed.length }

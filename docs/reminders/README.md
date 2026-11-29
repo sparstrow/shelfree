@@ -110,7 +110,7 @@ Part of the shared record-delete path (`useCollectionDelete` / `ListPage`, plus 
   - **Defaults:** *Default time* (24-hour `HH:MM`, default `09:00`).
   - **Snooze options:** five switches (*15 minutes*, *1 hour*, *Tomorrow*, *Next Monday*, *Pick date & time*, all on by default; at least one must remain on).
   - **Assigning:** *Who can assign reminders to others* (`Everyone` / `Managers & admins`, default `Everyone`).
-- **Settings ▸ Personal ▸ Notifications** (`/settings/me-notifications`, *Reminders* group — see [`../personal-settings/README.md`](../personal-settings/README.md)): *Reminder delivery* (`In-app` / `Email` / `In-app + email`, read-only `In-app` while workspace email is off), *Reminder pop-ups* (switch, default on), *Default reminder time* (optional `HH:MM`, blank = workspace default).
+- **Settings ▸ Personal ▸ Notifications** (`/settings/me-notifications`, *Reminders* group — see [`../personal-settings/README.md`](../personal-settings/README.md)): *Reminder delivery* (`In-app` / `Email` / `In-app + email`, read-only `In-app` while workspace email is off), *Reminder pop-ups* (switch, default on), *Default reminder time* (optional `HH:MM`, blank = workspace default), *Quiet hours* (personal switch, **off by default**; on shows *Quiet hours start* / *Quiet hours end*, pre-filled `20:00` / `08:00`). There is no workspace quiet-hours switch.
 - **Settings ▸ Workspace ▸ Modules & capabilities** (`/settings/ws-modules`): *Reminders* module switch (on by default; off hides the page, panels, bell inbox and *Add reminder…* menus while preserving stored reminders).
 - **Settings ▸ Workspace ▸ Terminology** (`/settings/terminology`): `object.reminder` singular/plural pair (*Reminder* / *Reminders*).
 - **Settings ▸ Shared lists ▸ Number sequences** (`/settings/shared/sequences`): `reminder` series (`REM`, 5 digits, module `workspace`).
@@ -192,6 +192,13 @@ Pure business rules live in `apps/web/src/domain/reminders.ts`, `domain/reminder
   - `nextDueTimer(list, userId, now)` returns `0` if anything is ready to fire now, otherwise milliseconds until the assignee's soonest future effective due time (or `null`); `clampTimer` clamps to `MAX_TIMER_MS` (`2_147_483_647` ms, ~24.8 days).
   - `wantsToast(r)` is false for `delivery === 'email'` (email-only reminders still stamp `firedAt` and count in the bell, never toast).
   - `batchForToast(list, userId, now)`: reminders more than `MISSED_GRACE_MS` (2 minutes) late are "missed". Two or more missed reminders collapse into `summaryCount` (one summary toast); 0 or 1 missed reminders toast individually.
+- **Quiet hours (`domain/quiet-hours.ts`: `deliveryTime`, `deliverAt`, `isHeld`, `heldLabel`; added 2026-11-29):**
+  - The window is the **assignee's** (`quietHoursOf(me)`: `quietHoursOn`, `quietStart`, `quietEnd`), never the creator's: if Bhuvaneswari assigns a reminder to Kavitha, Kavitha's quiet hours decide when it is delivered.
+  - `deliveryTime(dueAt, quietHours | null)`: `dueAt` when off (`null`) or outside the window; inside it, the window's end — the same day, or the next morning for a window that crosses midnight. Start is inside, end is outside (`20:00` is held, `08:00` is delivered on time).
+  - A reminder snoozed into the window is held the same way (the rule takes `effectiveDue`).
+  - `deliverAt(r, quiet, loadedAt)`: reminders already overdue when the app loaded (`effectiveDue < loadedAt`) are **not held** — they go straight to the bell as Overdue, like before.
+  - While held (`isHeld`): no toast, not in the bell, no email. At `deliverAt` the scheduler fires it (`dueToFire` / `nextDueTimer` / `batchForToast` take the hold, and lateness for the missed summary is measured from `deliverAt`), and the toast carries `heldLabel(effectiveDue, deliveredAt)`: *Due 22:00 yesterday*, *Due 13:45*, or *Due 5 Dec 22:00*.
+  - Example: Bhuvaneswari (quiet 20:00–08:00) sets *Call Kailash Ceramics Works, PO-0042* for 22:00 Monday → nothing at 22:00 → delivered 08:00 Tuesday as *Due 22:00 yesterday*. Kavitha (quiet hours off) gets her 21:00 *Check Karthigai Deepam stall delivery* at 21:00.
 - **Snooze (`resolveSnooze`, `snooze`, `snoozeError`):**
   - `15m` and `1h` add 15 or 60 minutes to `now` (dropping seconds).
   - `tomorrow` lands on `+1 day` at `resolveDefaultTime(me.reminderDefaultTime, settings.defaultTime)`.
@@ -324,7 +331,7 @@ The caller is always derived from the authenticated session, never from the requ
 
 ### Delivery job, push & email notifier
 
-- **Minute scheduler:** runs every minute, selecting reminders with `status != 'done' AND effective_due <= now() AND (fired_at IS NULL OR fired_at < effective_due)` (`FOR UPDATE SKIP LOCKED` or idempotent insert into `reminder_deliveries`). Respects workspace `modules.reminders`, workspace `emailEnabled` and the assignee's effective delivery channel at send time.
+- **Minute scheduler:** runs every minute, selecting reminders with `status != 'done' AND effective_due <= now() AND (fired_at IS NULL OR fired_at < effective_due)` (`FOR UPDATE SKIP LOCKED` or idempotent insert into `reminder_deliveries`). Respects workspace `modules.reminders`, workspace `emailEnabled` and the assignee's effective delivery channel at send time. **Quiet hours:** the scheduler applies the **assignee's** window (`quiet_hours_on`, `quiet_start`, `quiet_end` on `user_settings`) in the assignee's time zone with the same rule as `deliveryTime`: a reminder whose effective due falls inside it is selected only once `now() >= window end`, so neither push nor **email** is ever sent inside the window; the delivery carries the original due time for the *Due 22:00 yesterday* label.
 - **In-app push:** delivers due events over SSE or WebSocket to the assignee's active browser sessions and stamps `fired_at` server-side, replacing the prototype's client-side `setTimeout` and `BroadcastChannel` leader election. Missed reminders on reconnect still collapse into one summary toast client-side.
 - **Email notifier:** sends email for `delivery IN ('email', 'both')` while workspace `emailEnabled` is true (see [G-040](../gaps.md) — no emails are sent by the prototype).
   - **Template:** record type + number + title, due date/time formatted in the workspace time zone, notes, deep link to the record (or `/reminders` if orphaned), and a signed one-click unsubscribe / notification-preferences link.

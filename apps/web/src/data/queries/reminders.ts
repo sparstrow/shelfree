@@ -8,7 +8,9 @@ import { useMemo } from 'react'
 import { useUi } from '@/app/stores/ui'
 import { type ReminderInput, remindersApi } from '@/data/api/reminders'
 import type { Reminder } from '@/data/schemas'
+import { isHeld, quietHoursOf } from '@/domain/quiet-hours'
 import type { ReminderActor, ReminderViewId, Stamp } from '@/domain/reminders'
+import { appLoadedAt, workspaceNow } from '@/lib/workspace-clock'
 import { useList } from './index'
 import { useMe } from './session'
 
@@ -70,10 +72,14 @@ export function useRecordReminders(entityType: string, entityNo: string | null |
  */
 export function useDueReminders() {
   const actor = useReminderActor()
+  const me = useMe().data
+  const quiet = quietHoursOf(me)
   return useQuery({
     queryKey: reminderKeys.due(actor?.id ?? ''),
     queryFn: () => remindersApi.due(actor as ReminderActor),
     enabled: !!actor,
+    // Quiet hours (the signed-in assignee's): a reminder held inside the window isn't in the bell until it ends.
+    select: (rows) => (quiet ? rows.filter((r) => !isHeld(r, workspaceNow(), quiet, appLoadedAt())) : rows),
   })
 }
 

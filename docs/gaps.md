@@ -181,6 +181,15 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
   not to the linked Employee (`empId`), whose phone / title stay as they were. *Fix by:* backend (single person record
   behind user and employee; avatar upload).
 
+### Browser tests
+
+- **G-049 · Price-list browser tests time out with many parallel workers on a local machine** — `sales-prices.spec.ts`
+  (Customer prices…) and `purchase-prices.spec.ts` (Expired, Scheduled and Expiring…) pass alone and in CI, but fail
+  when six or more run at once locally (seen 2026-11-29 on `main` as well, so not caused by the Reminders work); the
+  full local run then shows 4–6 failures (`people`, `settings-workspace-a`, `item-units`, `assembly-order-document`
+  also time out). Left because it reproduces on `main` and needs its own look. *Fix by:* a test-infra task — cap
+  local workers (`workers: process.env.CI ? undefined : 3`) or find the slow step (large grid renders under load).
+
 ## Closed
 
 - **G-042 · Reminder times used the browser's clock** (closed 2026-11-29, PR #PRNO) — "now" for reminders comes from

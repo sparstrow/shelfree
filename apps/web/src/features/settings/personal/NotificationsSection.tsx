@@ -5,6 +5,7 @@ import type { Me } from '@/data/api/session'
 import { useReminderSettings, useSettings } from '@/data/queries/settings'
 import { REMINDER_DELIVERIES } from '@/data/schemas'
 import { NOTIFY_CHANNEL_OPTIONS } from '@/domain/personal-preferences'
+import { QUIET_HOURS_DEFAULTS, quietHoursError } from '@/domain/quiet-hours'
 import { optionalTimeError } from '@/domain/reminder-settings'
 import { REMINDER_DELIVERY_LABELS } from '@/domain/reminders'
 import { NOTIFICATIONS_HELP } from './help'
@@ -19,6 +20,9 @@ const KEYS = [
   'reminderDelivery',
   'reminderToasts',
   'reminderDefaultTime',
+  'quietHoursOn',
+  'quietStart',
+  'quietEnd',
 ] as const
 
 type Block = Pick<Me, (typeof KEYS)[number]>
@@ -98,6 +102,31 @@ export function NotificationsSection() {
             default: '',
             defaultText: `Workspace default (${reminderSettings.defaultTime})`,
             validate: (v) => optionalTimeError(String(v)),
+          },
+          // Quiet hours: personal and off by default; the window rows appear only while it is on.
+          { key: 'quietHoursOn', label: 'Quiet hours', help: 'quietHours', control: { type: 'switch' }, default: false },
+          {
+            key: 'quietStart',
+            label: 'Quiet hours start',
+            control: { type: 'text', inputMode: 'numeric', mono: true, placeholder: QUIET_HOURS_DEFAULTS.start },
+            default: QUIET_HOURS_DEFAULTS.start,
+            hidden: (d) => !d.quietHoursOn,
+            // Format only here; "must be different" shows once, on the end row.
+            validate: (v, d) =>
+              d.quietHoursOn ? (String(v).trim() ? optionalTimeError(String(v)) : 'Enter a start and end time.') : null,
+          },
+          {
+            key: 'quietEnd',
+            label: 'Quiet hours end',
+            control: { type: 'text', inputMode: 'numeric', mono: true, placeholder: QUIET_HOURS_DEFAULTS.end },
+            default: QUIET_HOURS_DEFAULTS.end,
+            hidden: (d) => !d.quietHoursOn,
+            validate: (v, d) => {
+              if (!d.quietHoursOn) return null
+              const end = String(v).trim()
+              if (!end) return 'Enter a start and end time.'
+              return optionalTimeError(end) ?? (end === d.quietStart.trim() ? quietHoursError({ start: end, end }) : null)
+            },
           },
         ],
       },

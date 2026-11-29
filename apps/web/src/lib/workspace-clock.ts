@@ -18,3 +18,14 @@ export const workspaceZone = (): string => zone
 
 /** Now, in the workspace zone: `YYYY-MM-DDTHH:mm:ss`. */
 export const workspaceNow = (d: Date = new Date()): Stamp => toZoneStamp(d, zone)
+
+let loadedAt: Stamp | null = null
+
+/**
+ * When this app session started (first asked for by the reminder scheduler as the shell mounts). Quiet hours never
+ * hold a reminder that was already overdue at this moment: it goes straight to the bell.
+ */
+export function appLoadedAt(): Stamp {
+  loadedAt ??= workspaceNow()
+  return loadedAt
+}
