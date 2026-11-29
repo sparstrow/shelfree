@@ -8,6 +8,7 @@ import { ReminderScheduler } from './ReminderScheduler'
 import { Sidebar } from './Sidebar'
 import { TabStrip } from './TabStrip'
 import { describePath } from './use-active-page'
+import { useGoKeys } from './use-go-keys'
 
 /** App frame: sidebar · workspace tabs · the routed page. */
 export function AppShell() {
@@ -15,6 +16,7 @@ export function AppShell() {
   const syncActiveTab = useUi((s) => s.syncActiveTab)
   const pushRecent = useUi((s) => s.pushRecent)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  useGoKeys()
 
   useEffect(() => {
     applyTheme(theme)
