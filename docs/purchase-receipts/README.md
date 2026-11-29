@@ -236,4 +236,5 @@ document `/purchasing/purchase-receipts/GRN00005`, new
   The backend must enforce the same rule; corrections go through a vendor return.
 - **Shortcuts:** `F` fill outstanding, `O` open the order, Ctrl/Cmd+Enter post,
   Esc leave; `R` on the Purchase Orders list starts a receipt.
+- **Reminders (2026-11-28):** opted in via `entityType: 'purchaseReceipt'` — the receipt document mounts a **Reminders** card beside Notes (`Shift+R` adds one), the list adds right-click *Add reminder…* and `Shift+R`, and deleting a draft receipt with open reminders first asks *Keep reminder(s)* vs *Delete with purchase receipt* (backend `DELETE /purchase-receipts/:no` accepts `reminders: 'keep' | 'delete'` in one transaction; see [`../reminders/README.md`](../reminders/README.md)).
 - **Tests:** `apps/web/e2e/purchase-receipts.spec.ts`.

@@ -312,6 +312,7 @@ document editor (`/production/bills-of-materials/$no`, `new`) and the **Assembly
   events for BOM create/edit/activate/archive, `Apply as item cost`, and every assembly-order transition and finish.
 - Covered by unit tests (`production.test.ts`, `bom-document.test.ts`, `assembly-order.test.ts`), schema seed validation
   (`seed.test.ts`), and Playwright specs (`production.spec.ts`, `bom-document.spec.ts`, `assembly-order-document.spec.ts`).
+- **Reminders (2026-11-28):** both Bills of Materials (`entityType: 'bom'`) and Assembly Orders (`entityType: 'assemblyOrder'`) opt in — each document mounts a **Reminders** card beside Notes (`Shift+R` adds one), both lists add right-click *Add reminder…* and `Shift+R`, and deleting a BOM or assembly order with open reminders first asks *Keep reminder(s)* vs *Delete with <record>* (backend `DELETE` endpoints accept `reminders: 'keep' | 'delete'` in one transaction; see [`../reminders/README.md`](../reminders/README.md)).
 
 ## React app (2026-11-25) — Settings ▸ Assembly & production
 

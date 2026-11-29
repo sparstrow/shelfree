@@ -15,6 +15,8 @@ import { Route as ModulePageRouteImport } from './routes/$module/$page'
 import { Route as DepartmentsIndexRouteImport } from './routes/departments/index'
 import { Route as NotesIndexRouteImport } from './routes/notes/index'
 import { Route as NotesNotesRouteImport } from './routes/notes/notes'
+import { Route as RemindersIndexRouteImport } from './routes/reminders/index'
+import { Route as RemindersRemindersRouteImport } from './routes/reminders/reminders'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsSectionRouteImport } from './routes/settings/$section'
 import { Route as ModuleSettingsIndexRouteImport } from './routes/$module/settings/index'
@@ -76,6 +78,16 @@ const NotesIndexRoute = NotesIndexRouteImport.update({
 const NotesNotesRoute = NotesNotesRouteImport.update({
   id: '/notes/notes',
   path: '/notes/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemindersIndexRoute = RemindersIndexRouteImport.update({
+  id: '/reminders/',
+  path: '/reminders/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemindersRemindersRoute = RemindersRemindersRouteImport.update({
+  id: '/reminders/reminders',
+  path: '/reminders/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
@@ -258,9 +270,11 @@ export interface FileRoutesByFullPath {
   '/departments': typeof DepartmentsRouteWithChildren
   '/$module/$page': typeof ModulePageRoute
   '/notes/notes': typeof NotesNotesRoute
+  '/reminders/reminders': typeof RemindersRemindersRoute
   '/settings/$section': typeof SettingsSectionRoute
   '/departments/': typeof DepartmentsIndexRoute
   '/notes/': typeof NotesIndexRoute
+  '/reminders/': typeof RemindersIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/$module/settings/$section': typeof ModuleSettingsSectionRoute
   '/production/assembly-orders/$no': typeof ProductionAssemblyOrdersNoRoute
@@ -297,9 +311,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$module/$page': typeof ModulePageRoute
   '/notes/notes': typeof NotesNotesRoute
+  '/reminders/reminders': typeof RemindersRemindersRoute
   '/settings/$section': typeof SettingsSectionRoute
   '/departments': typeof DepartmentsIndexRoute
   '/notes': typeof NotesIndexRoute
+  '/reminders': typeof RemindersIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/$module/settings/$section': typeof ModuleSettingsSectionRoute
   '/production/assembly-orders/$no': typeof ProductionAssemblyOrdersNoRoute
@@ -338,9 +354,11 @@ export interface FileRoutesById {
   '/departments': typeof DepartmentsRouteWithChildren
   '/$module/$page': typeof ModulePageRoute
   '/notes/notes': typeof NotesNotesRoute
+  '/reminders/reminders': typeof RemindersRemindersRoute
   '/settings/$section': typeof SettingsSectionRoute
   '/departments/': typeof DepartmentsIndexRoute
   '/notes/': typeof NotesIndexRoute
+  '/reminders/': typeof RemindersIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/$module/settings/$section': typeof ModuleSettingsSectionRoute
   '/production/assembly-orders/$no': typeof ProductionAssemblyOrdersNoRoute
@@ -380,9 +398,11 @@ export interface FileRouteTypes {
     | '/departments'
     | '/$module/$page'
     | '/notes/notes'
+    | '/reminders/reminders'
     | '/settings/$section'
     | '/departments/'
     | '/notes/'
+    | '/reminders/'
     | '/settings/'
     | '/$module/settings/$section'
     | '/production/assembly-orders/$no'
@@ -419,9 +439,11 @@ export interface FileRouteTypes {
     | '/'
     | '/$module/$page'
     | '/notes/notes'
+    | '/reminders/reminders'
     | '/settings/$section'
     | '/departments'
     | '/notes'
+    | '/reminders'
     | '/settings'
     | '/$module/settings/$section'
     | '/production/assembly-orders/$no'
@@ -459,9 +481,11 @@ export interface FileRouteTypes {
     | '/departments'
     | '/$module/$page'
     | '/notes/notes'
+    | '/reminders/reminders'
     | '/settings/$section'
     | '/departments/'
     | '/notes/'
+    | '/reminders/'
     | '/settings/'
     | '/$module/settings/$section'
     | '/production/assembly-orders/$no'
@@ -500,8 +524,10 @@ export interface RootRouteChildren {
   DepartmentsRoute: typeof DepartmentsRouteWithChildren
   ModulePageRoute: typeof ModulePageRoute
   NotesNotesRoute: typeof NotesNotesRoute
+  RemindersRemindersRoute: typeof RemindersRemindersRoute
   SettingsSectionRoute: typeof SettingsSectionRoute
   NotesIndexRoute: typeof NotesIndexRoute
+  RemindersIndexRoute: typeof RemindersIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   ModuleSettingsSectionRoute: typeof ModuleSettingsSectionRoute
   ProductionAssemblyOrdersNoRoute: typeof ProductionAssemblyOrdersNoRoute
@@ -577,6 +603,20 @@ declare module '@tanstack/react-router' {
       path: '/notes/notes'
       fullPath: '/notes/notes'
       preLoaderRoute: typeof NotesNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reminders/': {
+      id: '/reminders/'
+      path: '/reminders'
+      fullPath: '/reminders/'
+      preLoaderRoute: typeof RemindersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reminders/reminders': {
+      id: '/reminders/reminders'
+      path: '/reminders/reminders'
+      fullPath: '/reminders/reminders'
+      preLoaderRoute: typeof RemindersRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/': {
@@ -823,8 +863,10 @@ const rootRouteChildren: RootRouteChildren = {
   DepartmentsRoute: DepartmentsRouteWithChildren,
   ModulePageRoute: ModulePageRoute,
   NotesNotesRoute: NotesNotesRoute,
+  RemindersRemindersRoute: RemindersRemindersRoute,
   SettingsSectionRoute: SettingsSectionRoute,
   NotesIndexRoute: NotesIndexRoute,
+  RemindersIndexRoute: RemindersIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   ModuleSettingsSectionRoute: ModuleSettingsSectionRoute,
   ProductionAssemblyOrdersNoRoute: ProductionAssemblyOrdersNoRoute,

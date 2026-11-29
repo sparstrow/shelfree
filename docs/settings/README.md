@@ -13,7 +13,7 @@ Settings has four **areas**, by who a setting is for:
 
 | Area | Kind | What it holds | Who can edit |
 |---|---|---|---|
-| **Workspace** | `workspace` | Company-wide: business profile, GST registrations, plan, modules, regional format, team & roles, terminology, navigation, states | Owner and admin |
+| **Workspace** | `workspace` | Company-wide: business profile, GST registrations, plan, modules, regional format, reminders, team & roles, terminology, navigation, states | Owner and admin |
 | **Module** (Purchasing, Sales, Warehouse, Production, Finance, People) | `module` | Everything that configures one module, plus that module's slice of the shared lists | Owner, admin, or a user with the **Manage settings** right for that module |
 | **Shared lists** | `shared` | The whole cross-module lists (number sequences, statuses, custom fields, payment terms, tax codes), all modules in one grid | Owner and admin |
 | **Personal** | `personal` | The signed-in user's own preferences | The user |
@@ -43,6 +43,7 @@ the new app yet" inside the frame, with a link to a ported section.
 | Workspace | `/settings/ws-plan` Plan & billing | custom | yes (run 2.5b, `docs/plan-billing/`) |
 | Workspace | `/settings/ws-modules` Modules & capabilities | custom | yes (run 2.5b, `docs/modules-capabilities/`) |
 | Workspace | `/settings/ws-regional` Regional & format | form | yes (run 2.5a) |
+| Workspace | `/settings/ws-reminders` Reminders | form | yes (`ws-reminders`, `docs/reminders/`) |
 | Workspace | `/settings/ws-team` Team & roles | list | yes (run 2.5b, `docs/team-roles/`) |
 | Workspace | `/settings/terminology` Terminology | list | yes (run 2.5a) |
 | Workspace | `/settings/cfg-nav` Navigation | custom | yes (run 2.5b, `docs/navigation/`) |
@@ -108,6 +109,8 @@ passes none and shows a Module column.
   frame scrolls to the element marked `data-setting-row="<rowKey>"` and highlights it for about 2 s. Form
   sections mark every row (key) and group (group id). List sections do not mark rows, so a row hit in a list
   section only opens the section.
+- **Group headings** in the left list (WORKSPACE, MODULES, SHARED LISTS, PERSONAL) are upper case, bold and in the
+  full foreground colour, so they read as headings against the grey section links (changed 2026-11-29).
 - **Phones:** the left list becomes a grouped select (`optgroup` per area) above the section.
 - **States:** loading skeleton, error with "Try again", "not moved yet", "no access" (see below), not found.
 - **Read-only line:** a quiet "View only — ask an admin to change these settings." under the title.

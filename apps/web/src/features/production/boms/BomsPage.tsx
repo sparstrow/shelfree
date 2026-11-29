@@ -103,6 +103,7 @@ export function BomsPage() {
   return (
     <ListPage
       dataset={dataset}
+      reminders={{ entityType: 'bom', label: (b) => b.parentDesc }}
       rows={boms.data}
       isLoading={boms.isPending}
       error={boms.error}

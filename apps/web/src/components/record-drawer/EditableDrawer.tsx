@@ -11,6 +11,7 @@
 import { CircleAlert, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { StatusPill } from '@/components/StatusPill'
+import { RemindersPanel } from '@/components/reminders/RemindersPanel'
 import { FieldRows } from '@/components/record-fields/FieldRows'
 import { type EditorField, fieldBoxClass } from '@/components/record-fields/model'
 import { cn } from '@/lib/utils'
@@ -46,6 +47,11 @@ export interface EditableDrawerProps<T> {
   children?: ReactNode
   /** Extra content shown below fields and facts while editing or creating. */
   editChildren?: ReactNode
+  /**
+   * Show the record's reminders as a card in view mode (never while editing or creating). `ListPage` passes this
+   * for lists that opt in with its `reminders` option; omit it for everything else.
+   */
+  reminders?: { entityType: string; entityNo: string; entityLabel?: string }
 }
 
 export function EditableDrawer<T>({
@@ -70,6 +76,7 @@ export function EditableDrawer<T>({
   footer,
   children,
   editChildren,
+  reminders,
 }: EditableDrawerProps<T>) {
   const editing = mode !== 'view'
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -153,6 +160,16 @@ export function EditableDrawer<T>({
           </div>
         )}
         {editing ? editChildren : children}
+        {!editing && reminders && (
+          <div className="mt-4 rounded-lg border border-border bg-panel px-3 py-3">
+            <RemindersPanel
+              key={`${reminders.entityType}:${reminders.entityNo}`}
+              entityType={reminders.entityType}
+              entityNo={reminders.entityNo}
+              entityLabel={reminders.entityLabel}
+            />
+          </div>
+        )}
       </div>
 
       {footer && (

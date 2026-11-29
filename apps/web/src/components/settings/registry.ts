@@ -74,6 +74,7 @@ export const SETTINGS_AREAS: readonly SettingsArea[] = [
       { id: 'ws-plan', label: 'Plan & billing', type: 'custom' },
       { id: 'ws-modules', label: 'Modules & capabilities', type: 'custom' },
       { id: 'ws-regional', label: 'Regional & format', type: 'form' },
+      { id: 'ws-reminders', label: 'Reminders', type: 'form' },
       { id: 'ws-team', label: 'Team & roles', type: 'list' },
       { id: 'terminology', label: 'Terminology', type: 'list' },
       { id: 'cfg-nav', label: 'Navigation', type: 'custom' },

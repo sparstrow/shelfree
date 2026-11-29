@@ -65,6 +65,36 @@ export const NOTIFICATIONS_HELP: HelpMap = {
       { value: 'Email only', label: 'Email only', desc: 'Only an email. Nothing in the app.' },
     ],
   },
+  reminders: { title: 'Reminders', body: 'How and when your personal follow-up reminders notify you.' },
+  reminderDelivery: {
+    title: 'Reminder delivery',
+    body: 'Where your due reminders reach you by default. When reminder emails are off for the workspace, reminders are always delivered in-app.',
+    options: [
+      { value: 'in-app', label: 'In-app', desc: 'Delivered in the app bell and pop-ups only.' },
+      { value: 'email', label: 'Email', desc: 'Sent by email only. Counted in the bell, with no pop-up.' },
+      { value: 'both', label: 'In-app + email', desc: 'Delivered in the app and sent by email.' },
+    ],
+  },
+  reminderToasts: {
+    title: 'Reminder pop-ups',
+    body: 'Show a toast pop-up when one of your reminders comes due. Off still counts due reminders in the top-bar bell.',
+  },
+  reminderDefaultTime: {
+    title: 'Default reminder time',
+    body: 'Your own 24-hour time (HH:MM) for new reminders and Tomorrow / Next Monday snoozes. Leave blank to use the workspace default.',
+  },
+  quietHours: {
+    title: 'Quiet hours',
+    body: 'Hold your reminders overnight. A reminder assigned to you that comes due — or is snoozed — inside your quiet hours is delivered when they end (in-app, and by email if you chose it), labelled with its original time, e.g. “Due 22:00 yesterday”. Only your own setting counts: reminders you assign to others follow their quiet hours. Reminders already overdue when you open the app still show in the bell.',
+  },
+  quietStart: {
+    title: 'Quiet hours start',
+    body: '24-hour time (HH:MM) your quiet hours begin, in the workspace time zone. A reminder due exactly at this time is held.',
+  },
+  quietEnd: {
+    title: 'Quiet hours end',
+    body: '24-hour time (HH:MM) your quiet hours end and held reminders are delivered. It may be earlier than the start — the window then runs overnight. A reminder due exactly at this time is delivered on time.',
+  },
 }
 
 export const LANGUAGE_HELP: HelpMap = {

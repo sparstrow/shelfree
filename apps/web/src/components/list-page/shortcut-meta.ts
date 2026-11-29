@@ -9,6 +9,11 @@ export const LIST_PAGE_SHORTCUTS: readonly ShortcutEntry[] = [
   { combo: 'Right-click a row', desc: 'Row menu — view, edit, duplicate, open, open in new tab, copy number, delete (blocked when the rule says so).' },
 ]
 
+/** Lists that pass the `reminders` option (purchase orders, receipts, BOMs, assembly orders, vendors, customers, items, contacts, employees). */
+export const LIST_REMINDER_SHORTCUTS: readonly ShortcutEntry[] = [
+  { combo: 'Shift + R', desc: 'Add a reminder for the active row — the dialog opens with that record fixed. Also in the row menu: Add reminder…' },
+]
+
 /** Lists whose records are edited in the drawer (reference lists: charges, carriers, accounts, contacts…). */
 export const LIST_EDITOR_SHORTCUTS: readonly ShortcutEntry[] = [
   { combo: 'N', desc: 'New record — the drawer opens with sensible defaults already filled in.' },

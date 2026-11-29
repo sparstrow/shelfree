@@ -143,6 +143,7 @@ export function CustomerProfilePage({ no }: { no: string }) {
       backTo={BACK_TO}
       backLabel="Back to customers"
       recordNo={no}
+      reminders={{ entityType: 'customer' }}
       state={state}
       record={record}
       notFoundText={`Customer ${no} was not found. It may have been deleted.`}

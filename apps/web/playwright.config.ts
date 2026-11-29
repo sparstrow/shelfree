@@ -14,6 +14,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // G-049: Playwright's default (half the CPU cores — 6 on a 12-core laptop) overloads the single Vite dev server,
+  // and the longest journeys (7–13 s alone) then pass the 30 s test timeout. Four workers keep a full local run
+  // green at about the same wall time. E2E_WORKERS overrides; CI keeps Playwright's default for its runner.
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? undefined : 4,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: `http://127.0.0.1:${port}`,

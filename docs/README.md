@@ -10,8 +10,8 @@ behavior, data-model, or screen change (see root `CLAUDE.md`).
   workflow (adapted from Superpowers). In-flight design decisions get captured
   as specs (`superpowers/specs/`) and implementation plans (`superpowers/plans/`)
   before building. Latest approved spec:
-  [`2026-09-20-notes-system.md`](superpowers/specs/2026-09-20-notes-system.md)
-  — built; see [`notes/`](notes/README.md).
+  [`2026-11-28-reminders.md`](superpowers/specs/2026-11-28-reminders.md)
+  — built; see [`reminders/`](reminders/README.md).
 - [`skills/`](skills/interactive-prototype.md) — verbatim source of the built-in
   skills this project builds against, plus how each maps onto our rules.
   Currently: [`interactive-prototype.md`](skills/interactive-prototype.md).
@@ -32,6 +32,14 @@ behavior, data-model, or screen change (see root `CLAUDE.md`).
   item, vendor, customer) and a top-level **Notes** page listing every note by
   reference. Notes can never be edited or deleted — only marked invalid, with a
   permanent reason. Ungated Starter base.
+
+- [`reminders/`](reminders/README.md) — **Reminders**, app-wide dated follow-ups
+  (built directly in `apps/web`, no prototype counterpart): a top-level
+  **Reminders** page (`/reminders`), record panels/tabs on opted-in pages (PO,
+  receipt, BOM, assembly order, vendor, customer, item, contact, employee),
+  top-bar bell inbox and due toasts, repeat and snooze rules, delete-with-reminders
+  dialog, and Workspace / Personal settings. Notes are visible only to owner and
+  assignee. Ungated Starter base.
 
 - [`erp-app/`](erp-app/README.md) — the flagship ERP shell (`prototype/designs/erp/Shelfree App.dc.html`):
   app chrome, module/page navigation, the three-tier record-navigation pattern,
@@ -59,8 +67,8 @@ behavior, data-model, or screen change (see root `CLAUDE.md`).
 - [`payment-terms/`](payment-terms/README.md) — **Payment terms** (Settings, Purchasing and Sales slices and
   shared list): terms offered to vendors and customers; a term can serve several modules.
 - [`number-sequences/`](number-sequences/README.md) — **Number sequences** (Settings, module slice and shared
-  list): per-document-type numbering series (`PO`, `GRN`, `SO`, `INV`, `ITM`, `BOM`, `AO`, `EMP`), default
-  series, never-reuse issuing for purchase orders and receipts, GST-audit uniqueness / gapless rules and
+  list): per-document-type numbering series (`PO`, `GRN`, `SO`, `INV`, `ITM`, `BOM`, `AO`, `EMP`, `REM`), default
+  series, never-reuse issuing for purchase orders, receipts and reminders, GST-audit uniqueness / gapless rules and
   atomic server-side issuance.
 - [`item-page/`](item-page/README.md) — the full-page **Item detail** screen
   (also part of `Shelfree App.dc.html`): opens in its own workspace tab from the

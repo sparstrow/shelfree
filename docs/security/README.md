@@ -89,6 +89,24 @@ store secrets in localStorage).
       events. Notes are user free text — treat as potential PII in GDPR/CCPA
       export, and satisfy erasure by redacting text while keeping the row (a
       hard delete would break the append-only guarantee the feature exists for).
+- [ ] **Reminders — per-user visibility, private notes PII and audit** (2026-11-28, `docs/reminders/README.md`):
+      reminder `notes` are PII-capable free text (may hold names and phone
+      numbers) visible only to the reminder's owner and assignee, redacted
+      server-side to *Private note* (`notes: ''`, `notesHidden: true`) for
+      everyone else — including admins — and never placed in URLs. Personal
+      lists return only reminders the caller owns or is assigned; record panels
+      require read access to the linked record's module. Emit immutable audit
+      events for `reminder.created`, `reminder.updated`, `reminder.snoozed`,
+      `reminder.completed`, `reminder.reopened`, `reminder.deleted`,
+      `reminder.orphaned` and `reminder.fired` (via `reminder_deliveries`),
+      with actor and record link. Cover reminder notes in GDPR/CCPA data-subject
+      export and retention / erasure policy (redact notes text on erasure while
+      preserving the audit trail). Record delete (2026-11-29): the caller decides
+      only for open reminders they may change (owner / assignee, or admin /
+      owner role); everyone else's are orphaned, never removed, and each
+      reminder gets its own `reminder.deleted` / `reminder.orphaned` event.
+      The generic collection hooks can't read `reminders` (type guard), so no
+      screen bypasses the visibility rules client-side.
 - [ ] Tax code rate history — rate rows already in effect are immutable
       server-side; every rate append/remove and code activate/deactivate emits
       an audit event with old → new rate and effective date

@@ -5,7 +5,7 @@
  */
 import type { NumberSequence, NumberSequenceDocType, NumberSequenceReset } from '@/data/schemas'
 
-export type SequenceModuleId = 'purchasing' | 'sales' | 'warehouse' | 'production' | 'people'
+export type SequenceModuleId = 'purchasing' | 'sales' | 'warehouse' | 'production' | 'people' | 'workspace'
 
 const DOC_TYPE_MODULES: Record<NumberSequenceDocType, SequenceModuleId> = {
   'purchase-order': 'purchasing',
@@ -16,6 +16,8 @@ const DOC_TYPE_MODULES: Record<NumberSequenceDocType, SequenceModuleId> = {
   bom: 'production',
   'assembly-order': 'production',
   employee: 'people',
+  // Reminders belong to no single module: they show in the shared Number sequences list only.
+  reminder: 'workspace',
 }
 
 export const DOC_TYPE_LABELS: Readonly<Record<NumberSequenceDocType, string>> = {
@@ -27,6 +29,7 @@ export const DOC_TYPE_LABELS: Readonly<Record<NumberSequenceDocType, string>> = 
   bom: 'Bills of materials',
   'assembly-order': 'Assembly orders',
   employee: 'Employees',
+  reminder: 'Reminders',
 }
 
 export const RESET_LABELS: Readonly<Record<NumberSequenceReset, string>> = {
@@ -41,6 +44,7 @@ export const SEQUENCE_MODULE_LABELS: Readonly<Record<SequenceModuleId, string>> 
   warehouse: 'Warehouse',
   production: 'Production',
   people: 'People',
+  workspace: 'Workspace',
 }
 
 /** Map a document type to its owning module id. */

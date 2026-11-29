@@ -6,6 +6,8 @@
  */
 import { z } from 'zod'
 import { DENSITY_OPTIONS, NOTIFY_CHANNEL_OPTIONS, THEME_OPTIONS, clampAssemblyQty, initials } from '@/domain/personal-preferences'
+import { REMINDER_DELIVERIES } from '@/data/schemas'
+import { reminderDeliveryFromChannel } from '@/domain/reminders'
 import { api } from './index'
 
 export const workspaceSchema = z.object({
@@ -52,6 +54,28 @@ export const meSchema = z.object({
   notifyMentions: z.boolean(),
   notifyDigest: z.boolean(),
   notifyChannel: z.enum(NOTIFY_CHANNEL_OPTIONS),
+  /** Reminders: how my reminders reach me by default. Starts from `notifyChannel`; forced to in-app while workspace email is off. */
+  reminderDelivery: z.enum(REMINDER_DELIVERIES).default('in-app'),
+  /** Reminders: show a toast when one is due (the bell counts it either way). */
+  reminderToasts: z.boolean().default(true),
+  /** Reminders: `HH:MM` for my new reminders, or null to follow the workspace default time. */
+  reminderDefaultTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable()
+    .default(null),
+  /** Reminders: quiet hours (personal, off by default) — my reminders due inside the window are held until it ends. */
+  quietHoursOn: z.boolean().default(false),
+  /** Quiet hours start, `HH:MM` (inclusive). */
+  quietStart: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .default('20:00'),
+  /** Quiet hours end, `HH:MM` (exclusive; may be earlier than the start — the window crosses midnight). */
+  quietEnd: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .default('08:00'),
   /** Language & region. '' = the workspace format (Settings ▸ Regional & format). */
   dateFmt: z.string(),
   numFmt: z.string(),
@@ -106,6 +130,12 @@ const ME: Me = {
   notifyMentions: true,
   notifyDigest: false,
   notifyChannel: 'In-app + email',
+  reminderDelivery: 'both',
+  reminderToasts: true,
+  reminderDefaultTime: null,
+  quietHoursOn: false,
+  quietStart: '20:00',
+  quietEnd: '08:00',
   dateFmt: '',
   numFmt: '',
   // The prototype's default was Warehouse · Items but only ever applied Departments; the app opens on Purchase Orders.
@@ -159,7 +189,10 @@ function readMe(): Me {
   } catch {
     // Unreadable: demo values.
   }
-  const base = stored.theme ? ME : { ...ME, theme: legacyTheme() ?? ME.theme }
+  const theme = stored.theme ? ME.theme : (legacyTheme() ?? ME.theme)
+  // Until the person picks a reminder delivery, it follows their notification channel.
+  const reminderDelivery = reminderDeliveryFromChannel(stored.notifyChannel ?? ME.notifyChannel)
+  const base: Me = { ...ME, theme, reminderDelivery }
   return readStored(ME_KEY, meSchema, base)
 }
 
@@ -192,6 +225,14 @@ export const sessionApi = {
     const before = readMe()
     const merged: Me = { ...before, ...patch }
     if ('name' in patch) merged.avatar = initials(merged.name)
+    // A delivery nobody chose follows the notification channel: keep it in step when the channel changes.
+    if (
+      'notifyChannel' in patch &&
+      !('reminderDelivery' in patch) &&
+      before.reminderDelivery === reminderDeliveryFromChannel(before.notifyChannel)
+    ) {
+      merged.reminderDelivery = reminderDeliveryFromChannel(merged.notifyChannel)
+    }
     if ('defAssemblyQty' in patch) merged.defAssemblyQty = clampAssemblyQty(merged.defAssemblyQty)
     const parsed = meSchema.parse(merged)
     writeStored(ME_KEY, parsed)

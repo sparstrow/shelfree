@@ -112,6 +112,7 @@ export function AssemblyOrdersPage({ sel: selProp, pageLabel }: AssemblyOrdersPa
     <ListPage
       pageLabel={pageLabel}
       dataset={dataset}
+      reminders={{ entityType: 'assemblyOrder', label: (o) => o.desc }}
       rows={orders.data}
       isLoading={orders.isPending}
       error={orders.error}

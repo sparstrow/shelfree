@@ -99,6 +99,7 @@ export function CustomersPage() {
   return (
     <ListPage
       dataset={dataset}
+      reminders={{ entityType: 'customer', label: (c) => c.name }}
       rows={customers.data}
       isLoading={customers.isPending}
       error={customers.error}

@@ -29,4 +29,19 @@ describe('visibleModules', () => {
     expect(production?.pages.map((p) => p.label)).toEqual(['Bills of Materials', 'Assembly Orders'])
     expect(mods.find((m) => m.id === 'purchasing')?.pages).toHaveLength(8)
   })
+
+  it('lists Reminders as its own module with one page, and drops it when the module is off', () => {
+    const on = visibleModules(
+      () => true,
+      () => true,
+    ).find((m) => m.id === 'reminders')
+    expect(on?.pages.map((p) => p.label)).toEqual(['Reminders'])
+    expect(on?.pages[0].slug).toBe('reminders')
+    const off = visibleModules(
+      (id) => id !== 'reminders',
+      () => true,
+    )
+    expect(off.some((m) => m.id === 'reminders')).toBe(false)
+    expect(off.some((m) => m.id === 'notes')).toBe(true)
+  })
 })

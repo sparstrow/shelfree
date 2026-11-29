@@ -968,6 +968,8 @@ async function existingNumbersForDocType(docType: NumberSequenceDocType): Promis
       return (await api.assemblyOrders.list()).map((r) => r.no)
     case 'employee':
       return (await api.employees.list()).map((r) => r.id)
+    case 'reminder':
+      return (await api.reminders.list()).map((r) => r.no)
   }
 }
 

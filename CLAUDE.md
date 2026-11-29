@@ -76,7 +76,7 @@ page that uses it — that is the point, so put shared behaviour in the template
   (returns the toast text), plus optional `normalize`, `onChange(draft, key)`,
   `review` (a warning that needs "Save anyway"), `tabOfField`, `actions`. The
   template owns the header with its mode-stable Edit / Cancel / Save cell, the tab
-  bar, edit state, keys `[` `]` `1`–`0` `E` `Ctrl+S` `Esc`, and loading / error /
+  bar (tabs that don't fit go under **More ▾**; the open tab always stays in the strip), edit state, keys `[` `]` `1`–`0` `E` `Ctrl+S` `Esc`, and loading / error /
   not-found. Cards use `RecordCard` and render rows with `FieldRows`
   (`components/record-fields/` — the same rows the editable drawer uses, so
   view ↔ edit never moves a field). Reference build:

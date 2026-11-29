@@ -106,6 +106,29 @@ test.describe('Settings ▸ Personal', () => {
     await expect(page.getByRole('combobox', { name: 'Language', exact: true })).toHaveValue('Hindi')
   })
 
+  test('quiet hours: off by default; on shows a 20:00–08:00 window that must be two different times', async ({ page }) => {
+    await page.goto('/settings/me-notifications')
+    const quiet = page.getByLabel('Quiet hours', { exact: true })
+    await expect(quiet).not.toBeChecked()
+    await expect(page.getByLabel('Quiet hours start', { exact: true })).toHaveCount(0)
+
+    await quiet.click()
+    const start = page.getByLabel('Quiet hours start', { exact: true })
+    const end = page.getByLabel('Quiet hours end', { exact: true })
+    await expect(start).toHaveValue('20:00')
+    await expect(end).toHaveValue('08:00')
+
+    await end.fill('20:00')
+    await save(page).click()
+    await expect(page.getByText('Start and end must be different times.')).toBeVisible()
+
+    await end.fill('07:30')
+    await save(page).click()
+    await page.reload()
+    await expect(page.getByLabel('Quiet hours', { exact: true })).toBeChecked()
+    await expect(page.getByLabel('Quiet hours end', { exact: true })).toHaveValue('07:30')
+  })
+
   test('language & region: a personal format overrides the workspace one, "Workspace default" follows it', async ({ page }) => {
     await page.goto('/settings/me-language')
     const date = page.getByLabel('Date format', { exact: true })

@@ -90,6 +90,7 @@ same turn a page is ported.**
 | Purchasing ▸ Purchase Prices | ported (list on the editor template + in-grid cell editing + "Items with no vendor price" tab) |
 | Purchasing ▸ Vendor Purchase Items | ported (`/purchasing/vendors/$no/items`, linked from Vendor profile ▸ Items supplied) |
 | Notes ▸ Notes | ported (`/notes` and `/notes/notes` on the List template) |
+| Reminders ▸ Reminders | built in React (no prototype counterpart — `/reminders` and `/reminders/reminders`, bell inbox, scheduler, record panels/tabs, Settings ▸ Workspace ▸ Reminders; `docs/reminders/README.md`) |
 | Departments | ported (`/departments`, directory from `app/nav.ts` with keyboard navigation and recents) |
 | Settings ▸ frame, Find a setting, quiet help | ported — redesigned frame (`components/settings/`: areas Workspace · per module · Shared lists · Personal, `/settings/<id>`, `/<module>/settings/<id>`, `/settings/shared/<list>`, read-only mode, legacy redirects), shared help (`components/help/`). Doc: `docs/settings/README.md` |
 | Settings ▸ Business profile | ported (`/settings/ws-profile`, first user of `SettingsSection`) |

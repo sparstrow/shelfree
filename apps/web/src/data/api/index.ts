@@ -31,6 +31,7 @@ import {
   purchaseOrderSchema,
   purchasePriceSchema,
   purchaseReceiptSchema,
+  reminderSchema,
   roleDefSchema,
   salesInvoiceSchema,
   salesOrderSchema,
@@ -54,6 +55,7 @@ import { seedItemUnits } from '@/data/seed/item-units'
 import { seedLocationLayouts, seedWarehousesWithFloors } from '@/data/seed/location-layouts'
 import { seedNumberSequences } from '@/data/seed/number-sequences'
 import { seedPurchasePrices } from '@/data/seed/purchase-prices'
+import { seedReminders } from '@/data/seed/reminders'
 import { seedRoleDefs } from '@/data/seed/roles'
 import { seedUnitsOfMeasure } from '@/data/seed/units-of-measure'
 import * as seed from '@/data/seed/seed-data.js'
@@ -161,6 +163,13 @@ export const api = {
     schema: noteSchema,
     seed: seed.seedNotes,
     idOf: (r) => r.id,
+  }),
+  /** Dated follow-ups tied to a record, keyed by `entityType` + `entityNo` (like notes). Read through `data/api/reminders`, which applies visibility. */
+  reminders: createCollection({
+    key: 'reminders',
+    schema: reminderSchema,
+    seed: seedReminders,
+    idOf: (r) => r.no,
   }),
   boms: createCollection({
     key: 'boms',

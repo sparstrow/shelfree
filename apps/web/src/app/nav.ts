@@ -13,6 +13,7 @@ export type ModuleId =
   | 'production'
   | 'people'
   | 'notes'
+  | 'reminders'
 
 export interface PageDef {
   /** Display label, e.g. `Purchase Orders`. Also the key used in docs. */
@@ -47,6 +48,7 @@ const people =
   'M9.5 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7M16 20.5v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1.5M18 10.5a3 3 0 1 0 0-6M22 20.5V19a4 4 0 0 0-3-3.86'
 const truck =
   'M2.5 5.5h11v11h-11zM13.5 9h4.2l2.8 3.6v3.9h-7M5 18.5a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0-3.5 0M15.5 18.5a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0-3.5 0'
+const bell = 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0'
 const ruler =
   'M14.6 2.6l6.8 6.8a1 1 0 0 1 0 1.4L11 21.2a1 1 0 0 1-1.4 0L2.8 14.4a1 1 0 0 1 0-1.4L13.2 2.6a1 1 0 0 1 1.4 0M7.6 8.6l2 2M10.8 5.4l2 2M4.4 11.8l2 2'
 
@@ -159,6 +161,11 @@ export const MODULES: ModuleDef[] = [
     id: 'notes',
     name: 'Notes',
     pages: [page('Notes', doc)],
+  },
+  {
+    id: 'reminders',
+    name: 'Reminders',
+    pages: [page('Reminders', bell)],
   },
 ]
 

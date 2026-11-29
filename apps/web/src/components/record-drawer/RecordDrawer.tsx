@@ -1,6 +1,7 @@
 import { AlertTriangle, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { StatusPill } from '@/components/StatusPill'
+import { RemindersPanel } from '@/components/reminders/RemindersPanel'
 import { cn } from '@/lib/utils'
 
 export interface DrawerStat {
@@ -47,6 +48,11 @@ export interface RecordDrawerProps {
   facts?: DrawerFact[]
   /** Extra content between the facts and the footer. */
   children?: ReactNode
+  /**
+   * The record's Reminders card (list templates pass it when the page opts in to reminders), after the facts —
+   * the same card the editable drawers and record pages show.
+   */
+  reminders?: { entityType: string; entityNo: string; entityLabel?: string }
   /** Footer action buttons. */
   footer?: ReactNode
   onClose: () => void
@@ -92,6 +98,7 @@ export function RecordDrawer({
   beforeFacts,
   facts,
   children,
+  reminders,
   footer,
   onClose,
 }: RecordDrawerProps) {
@@ -175,6 +182,16 @@ export function RecordDrawer({
         {beforeFacts}
         {facts && <FactSection heading="DETAILS" rows={facts} className="px-[14px] pt-2 pb-[14px]" />}
         {children}
+        {reminders && (
+          <div className="mx-[14px] mb-[14px] rounded-lg border border-border bg-panel px-3 py-3">
+            <RemindersPanel
+              key={`${reminders.entityType}:${reminders.entityNo}`}
+              entityType={reminders.entityType}
+              entityNo={reminders.entityNo}
+              entityLabel={reminders.entityLabel}
+            />
+          </div>
+        )}
       </div>
 
       {footer && (

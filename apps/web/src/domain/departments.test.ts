@@ -19,6 +19,7 @@ describe('buildDepartmentBlocks', () => {
       'production',
       'people',
       'notes',
+      'reminders',
     ])
 
     const purchasing = blocks.find((b) => b.id === 'purchasing')
@@ -97,11 +98,11 @@ describe('keyboard focus navigation', () => {
     expect(flat[toFinance]?.moduleId).toBe('finance')
     expect(toFinance).toBe(flat.findIndex((e) => e.moduleId === 'finance'))
 
-    // Left from Home jumps to the last block (Notes).
-    const toNotes = stepDepartmentFocus(flat, 1, 'ArrowLeft')
-    expect(flat[toNotes]?.moduleId).toBe('notes')
+    // Left from Home jumps to the last block (Reminders).
+    const toLast = stepDepartmentFocus(flat, 1, 'ArrowLeft')
+    expect(flat[toLast]?.moduleId).toBe('reminders')
 
-    // Right from Notes wraps back to Home.
+    // Right from Reminders wraps back to Home.
     expect(stepDepartmentFocus(flat, flat.length - 1, 'ArrowRight')).toBe(0)
   })
 })

@@ -38,13 +38,20 @@ import type { NumberSequence, PurchaseReceipt } from '@/data/schemas'
 
 type RecordOf<K extends CollectionName> = Awaited<ReturnType<Api[K]['list']>>[number]
 
+/**
+ * Collections the generic hooks below may read and write. `reminders` is left out on purpose: every reminder read
+ * must go through `data/queries/reminders.ts`, which applies owner / assignee visibility and redacts other people's
+ * notes. A `useList('reminders')` is a type error, so no screen can bypass that by accident.
+ */
+export type OpenCollection = Exclude<CollectionName, 'reminders'>
+
 export const queryKeys = {
   list: (name: CollectionName) => [name, 'list'] as const,
   detail: (name: CollectionName, id: string) => [name, 'detail', id] as const,
 }
 
 /** Query options for a whole collection — usable in route loaders too. */
-export function listOptions<K extends CollectionName>(name: K) {
+export function listOptions<K extends OpenCollection>(name: K) {
   return queryOptions({
     queryKey: queryKeys.list(name),
     queryFn: () => api[name].list() as Promise<RecordOf<K>[]>,
@@ -52,12 +59,12 @@ export function listOptions<K extends CollectionName>(name: K) {
 }
 
 /** Every record of a collection. */
-export function useList<K extends CollectionName>(name: K) {
+export function useList<K extends OpenCollection>(name: K) {
   return useQuery(listOptions(name))
 }
 
 /** One record by id (null when it does not exist). */
-export function useRecord<K extends CollectionName>(name: K, id: string | null | undefined) {
+export function useRecord<K extends OpenCollection>(name: K, id: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.detail(name, id ?? ''),
     queryFn: () => api[name].get(id as string) as Promise<RecordOf<K> | null>,
@@ -66,7 +73,7 @@ export function useRecord<K extends CollectionName>(name: K, id: string | null |
 }
 
 /** Create or update a record, then refresh everything read from that collection. */
-export function useUpsert<K extends CollectionName>(name: K) {
+export function useUpsert<K extends OpenCollection>(name: K) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (record: RecordOf<K>) =>
@@ -75,7 +82,7 @@ export function useUpsert<K extends CollectionName>(name: K) {
   })
 }
 
-export function useRemove<K extends CollectionName>(name: K) {
+export function useRemove<K extends OpenCollection>(name: K) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => api[name].remove(id),
@@ -356,3 +363,5 @@ export function useSetDefaultNumberSequence() {
     onSuccess: () => client.invalidateQueries({ queryKey: ['numberSequences'] }),
   })
 }
+
+export * from './reminders'

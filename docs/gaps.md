@@ -125,7 +125,8 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
 - **G-029 · Regional & format isn't applied to the app's display** — currency, number format, date format, time zone and week
   start are saved (`settings.regional`), but `money()`, `int()` and `fmtDate()` in `src/lib/format.ts` still print en-IN, ₹ and
   `Jul 12, 2026`; `todayLocal()` uses the browser's zone. The prototype's default date format (`DD/MM/YYYY`) is not the app's
-  current output, so wiring would change every date on screen. Pure formatters (`formatMoneyAs`, `formatNumberAs`,
+  current output, so wiring would change every date on screen. Reminders already read the workspace zone through
+  `lib/workspace-clock.ts`; reuse it. Pure formatters (`formatMoneyAs`, `formatNumberAs`,
   `formatDateAs`) exist and are tested. *Fix by:* a task that decides the visible default, reads the block through one
   provider in `lib/format.ts` and re-renders on change; `docs/regional/README.md`.
 - **G-030 · Most terminology renames aren't read by screens** — only the Location wording (Locations section, Stock by Location
@@ -186,6 +187,32 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
   behind user and employee; avatar upload).
 
 ## Closed
+
+- **G-049 · Long browser tests timed out under many parallel workers locally** (closed 2026-11-29) — the cause was
+  load, not a bug: Playwright's default of half the cores (6 here) all share one Vite dev server, so the longest
+  journeys (7–13 s alone) passed the 30 s test timeout. `playwright.config.ts` now runs 4 workers locally
+  (`E2E_WORKERS` overrides; CI keeps Playwright's default), and the three longest journeys (`item-units`,
+  `sales-prices` Customer prices, `settings-workspace-a` G-017) call `test.slow()`.
+
+- **G-042 · Reminder times used the browser's clock** (closed 2026-11-29, PR #48) — "now" for reminders comes from
+  `workspaceNow()` (`lib/workspace-clock.ts`, pure `toZoneStamp` in `domain/reminders.ts`), in the zone saved under
+  Regional & format; `settingsApi` keeps it in step. The rest of the app's dates are still G-029, which should reuse it.
+- **G-043 · The generic `useList('reminders')` returned every reminder** (closed 2026-11-29, PR #48) — the generic hooks
+  take `OpenCollection` (every collection except `reminders`), so reading reminders outside `data/queries/reminders.ts`
+  is a type error. The backend still filters by session.
+- **G-044 · Employees kept its own bulk delete** (closed 2026-11-29, PR #48) — Employees uses the List template's
+  `bulkDelete`; referenced employees are skipped with the reason (`remove.blockedReason`) and the open-reminders
+  question comes from the template.
+- **G-045 · The Vendor profile's tab strip was wider than a 1440 px screen** (closed 2026-11-29, PR #48) — `RecordPage`'s
+  strip (`RecordTabStrip`, rule `fitTabs`) moves tabs that don't fit into a **More ▾** menu; the open tab always stays
+  in the strip. Applies to every record page (Customer has 11 tabs too).
+- **G-046 · Deleting an item from its profile had no Undo** (closed 2026-11-29, PR #48) — the Item profile's delete toast
+  has Undo, which puts back the item and its reminders, like the Items list.
+- **G-047 · Preview drawers didn't show a record's reminders** (closed 2026-11-29, PR #48) — `RecordDrawer` takes an
+  optional `reminders` card and `ListPage` passes it for every list that opts in to reminders.
+- **G-048 · The delete question counted everyone's open reminders** (closed 2026-11-29, PR #48) — the question counts
+  and decides only the reminders the person deleting may change (`canEdit`); other people's always stay, orphaned, and
+  the dialog says how many. The backend enforces the same rule and audits each reminder.
 
 - **G-017 · Locations didn't read GST registrations** (closed 2026-11-25, run 2.5a) — `validateLocation` refuses *Active* (and moving an
   Active site to another state) while the state has no active Normal registration; the Locations list and drawer show the

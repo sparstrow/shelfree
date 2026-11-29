@@ -1292,6 +1292,8 @@ export function DataGrid<T>({
                   mono={c.type === 'mono'}
                   onFinish={(value, move) => void finishCell(row, c, value, move)}
                 />
+              ) : c.render ? (
+                (c.render as (row: T, text: string) => ReactNode)(row, text)
               ) : c.type === 'pill' ? (
                 <StatusPill label={text} />
               ) : (

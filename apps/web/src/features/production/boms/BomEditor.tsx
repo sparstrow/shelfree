@@ -303,6 +303,7 @@ function Editor({
     <DocumentPage
       pageLabel="Bill of materials"
       backTo={BACK_TO}
+      reminders={{ entityType: 'bom', entityNo: isNew ? undefined : draft.no, entityLabel: draft.parentDesc }}
       header={{
         title: isNew ? 'New bill of materials' : 'Bill of materials',
         no: draft.no,

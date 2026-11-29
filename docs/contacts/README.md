@@ -170,5 +170,6 @@ Ported to `apps/web` at `/people/contacts`:
   vendor's links (role, Primary), adds a link through the picker, sets primary, unlinks
   (unlink ≠ delete), shows the shared-edit warning. Link helpers are pure in `domain/contacts.ts`.
 - Tests: `e2e/vendor-contacts.spec.ts`, `e2e/carriers.spec.ts`.
+- Reminders (2026-11-28): opted in via `entityType: 'contact'` — the Contacts drawer shows a **Reminders** card in view mode, the list adds right-click *Add reminder…* and `Shift+R`, and deleting an unlinked contact with open reminders first asks *Keep reminder(s)* vs *Delete with contact* (backend `DELETE /contacts/:no` accepts `reminders: 'keep' | 'delete'` in one transaction; see [`../reminders/README.md`](../reminders/README.md)).
 - Backend: linking / unlinking is `PATCH /vendors/:no/contacts` (or link-table endpoints) with
   exactly one primary per party; creating inline is `POST /contacts` then link, in one transaction.

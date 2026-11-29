@@ -93,6 +93,8 @@ test.describe('Warehouse ▸ Units of Measure (item units)', () => {
   test('persists pack units added on the Item profile across navigation, lists them in Pack units, and removes them cleanly', async ({
     page,
   }) => {
+    // A long journey across several full page loads (11–14 s alone): give it the slow budget (G-049).
+    test.slow()
     await page.goto('/warehouse/items/ASH-PWH-18?tab=units')
     await expect(page.getByLabel('Base unit of measure', { exact: true })).toHaveValue('NOS')
 

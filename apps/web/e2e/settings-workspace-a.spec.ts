@@ -144,6 +144,8 @@ test.describe('Settings ▸ Workspace ▸ GST registrations', () => {
   })
 
   test('G-017: a location can’t be Active without a registration; the banner offers to add it', async ({ page }) => {
+    // A long journey across several full page loads (11–14 s alone): give it the slow budget (G-049).
+    test.slow()
     await page.goto('/warehouse/settings/locations')
     await page.getByRole('button', { name: 'New location', exact: true }).click()
     const wizard = page.getByRole('dialog', { name: 'New location' })
