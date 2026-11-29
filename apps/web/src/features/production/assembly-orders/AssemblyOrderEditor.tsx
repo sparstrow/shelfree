@@ -530,6 +530,7 @@ function Editor({ initial, isNew, data }: { initial: AssemblyOrder; isNew: boole
       <DocumentPage
         pageLabel={isNew ? 'New assembly order' : `Assembly order ${draft.no}`}
         backTo={BACK_TO}
+        reminders={{ entityType: 'assemblyOrder', entityNo: isNew ? undefined : draft.no, entityLabel: draft.desc }}
         header={{
           title: isNew ? 'New assembly order' : 'Assembly order',
           no: draft.no,

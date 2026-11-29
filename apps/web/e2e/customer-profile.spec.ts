@@ -9,7 +9,7 @@ test.describe('Customer profile', () => {
     await expect(page.getByRole('heading', { name: 'Girivalam Path Handicrafts', level: 1 })).toBeVisible()
   })
 
-  test('opens on Overview with header pills, 10 prototype tabs and Overview facts', async ({ page }) => {
+  test('opens on Overview with header pills, 10 prototype tabs plus Reminders and Overview facts', async ({ page }) => {
     const header = page.locator('section[data-screen-label="Customer"] > div').first()
     await expect(header.getByText('CUS00002', { exact: true })).toBeVisible()
     await expect(header.getByText('Active', { exact: true })).toBeVisible()
@@ -26,6 +26,7 @@ test.describe('Customer profile', () => {
       'Documents',
       'Contacts',
       'Credit & risk',
+      /^Reminders/, // the opt-in tab the Reminders feature appends (with an open-count badge when there is one)
     ])
     await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('region', { name: 'Details' })).toContainText('NET 15')

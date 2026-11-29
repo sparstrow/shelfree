@@ -6,3 +6,8 @@ export const LINE_GRID_SHORTCUTS: readonly ShortcutEntry[] = [
   { combo: 'Esc', desc: 'Close the line menu first, then the add-line row.' },
   { combo: 'Right-click a line', desc: 'Line menu — duplicate, insert above or below, remove.' },
 ]
+
+/** Documents that pass the `reminders` option (purchase orders, receipts, BOMs, assembly orders). */
+export const DOCUMENT_REMINDER_SHORTCUTS: readonly ShortcutEntry[] = [
+  { combo: 'Shift + R', desc: 'Add a reminder for this document — saved documents only. The Reminders card is the last card on the page.' },
+]

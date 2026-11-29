@@ -234,6 +234,7 @@ function Editor({ routeNo, previewNo, data }: { routeNo: string; previewNo: stri
     <DocumentPage
       pageLabel="Purchase Order"
       backTo={BACK_TO}
+      reminders={{ entityType: 'purchaseOrder', entityNo: isNew ? undefined : draft.no, entityLabel: vendorName }}
       header={{
         title: isNew ? 'New purchase order' : 'Edit purchase order',
         no: displayNo,

@@ -13,8 +13,9 @@
  *
  * Keys: `[` `]` previous / next tab · `1`–`9`, `0` jump to tab 1–10 · `E` edit
  * · `Ctrl/Cmd+S` save · `Esc` cancel edit, otherwise back to the list with the
- * row selected. None fire while typing in a field (Esc and Ctrl+S still work
- * from a field while editing).
+ * row selected · `Shift+R` add a reminder (with the `reminders` option). None
+ * fire while typing in a field (Esc and Ctrl+S still work from a field while
+ * editing).
  */
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, CircleAlert, Info, Pencil } from 'lucide-react'
@@ -23,7 +24,12 @@ import { toast } from 'sonner'
 import { TopBar } from '@/app/shell/TopBar'
 import { StatusPill } from '@/components/StatusPill'
 import { DocumentSkeleton, Notice, primaryButton, secondaryButton } from '@/components/document/parts'
+import { ReminderDialog } from '@/components/reminders/ReminderDialog'
+import { RemindersPanel } from '@/components/reminders/RemindersPanel'
+import { useAddReminderKey } from '@/components/reminders/use-add-reminder-key'
+import { useRemindersOn } from '@/components/reminders/use-reminders-on'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useRecordReminders } from '@/data/queries/reminders'
 import type { Tone } from '@/domain/status'
 import { isTypingTarget } from '@/lib/keyboard'
 import { cn } from '@/lib/utils'
@@ -72,6 +78,9 @@ export interface RecordSaved {
   description?: string
 }
 
+/** Tab id the `reminders` option adds; `?tab=reminders` opens it. */
+export const REMINDERS_TAB_ID = 'reminders'
+
 export interface RecordPageProps<R, D extends object> {
   /** Breadcrumb name, e.g. "Vendor". */
   pageLabel: string
@@ -108,6 +117,13 @@ export interface RecordPageProps<R, D extends object> {
   /** A warning that needs a deliberate "Save anyway" before saving; '' = none. */
   review?: (draft: D, record: R) => string
   save: (draft: D, record: R) => Promise<RecordSaved | void>
+  /**
+   * Opt in to reminders on this record: a **Reminders** tab after the page's own (badge = open count, hidden at
+   * 0; `?tab=reminders` — the route's `validateSearch` must accept it) and `Shift + R` to add one for this record.
+   * `entityType` is the registry key in `domain/reminder-targets.ts`. The record is `recordNo`, its label the
+   * header title. Off unless passed, and off when the Reminders module is switched off.
+   */
+  reminders?: { entityType: string }
 }
 
 const bodyControl =
@@ -186,6 +202,7 @@ export function RecordPage<R, D extends object>({
   onChange,
   review,
   save,
+  reminders,
 }: RecordPageProps<R, D>) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -199,13 +216,23 @@ export function RecordPage<R, D extends object>({
   const [saving, setSaving] = useState(false)
   const editing = draft !== null
 
-  const tabIndex = Math.max(0, tabs.findIndex((t) => t.id === search.tab))
-  const activeTab = tabs[tabIndex]
+  // Reminders (opt-in): one more tab after the page's own, with the open count as its badge.
+  const remindersOn = useRemindersOn()
+  const remCfg = remindersOn ? reminders : undefined
+  const recordReminders = useRecordReminders(remCfg?.entityType ?? '', remCfg ? recordNo : null)
+  const openReminders = (recordReminders.data ?? []).filter((r) => r.status !== 'done').length
+  const [reminderOpen, setReminderOpen] = useState(false)
+  const allTabs: readonly RecordTab[] = remCfg
+    ? [...tabs, { id: REMINDERS_TAB_ID, label: 'Reminders', badge: openReminders > 0 ? openReminders : undefined }]
+    : tabs
+
+  const tabIndex = Math.max(0, allTabs.findIndex((t) => t.id === search.tab))
+  const activeTab = allTabs[tabIndex]
 
   const goToTab = (id: string) => {
     void navigate({
       to: pathname,
-      search: ((prev: Record<string, unknown>) => ({ ...prev, tab: id === tabs[0]?.id ? undefined : id })) as never,
+      search: ((prev: Record<string, unknown>) => ({ ...prev, tab: id === allTabs[0]?.id ? undefined : id })) as never,
       replace: true,
     })
   }
@@ -276,6 +303,12 @@ export function RecordPage<R, D extends object>({
     }
   }
 
+  // A long tab strip scrolls sideways: bring the open tab into view (`?tab=reminders` on an 11-tab profile).
+  const activeTabId = activeTab?.id
+  useEffect(() => {
+    if (activeTabId) document.getElementById(`rp-tab-${activeTabId}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeTabId])
+
   // Entering edit focuses the first control that can be edited.
   useEffect(() => {
     if (editing) bodyRef.current?.querySelector<HTMLElement>(bodyControl)?.focus()
@@ -313,13 +346,13 @@ export function RecordPage<R, D extends object>({
           startEdit()
         }
       } else if (key === ']' || key === '[') {
-        const next = tabs[tabIndex + (key === ']' ? 1 : -1)]
+        const next = allTabs[tabIndex + (key === ']' ? 1 : -1)]
         if (next) {
           e.preventDefault()
           goToTab(next.id)
         }
       } else if (/^[0-9]$/.test(key)) {
-        const target = tabs[key === '0' ? 9 : Number(key) - 1]
+        const target = allTabs[key === '0' ? 9 : Number(key) - 1]
         if (target) {
           e.preventDefault()
           goToTab(target.id)
@@ -329,6 +362,9 @@ export function RecordPage<R, D extends object>({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+
+  // Shift + R: a reminder for this record, from any tab — not while editing (typing and open layers are guarded).
+  useAddReminderKey(() => setReminderOpen(true), !!remCfg && !editing && state.kind === 'ready' && !!record)
 
   if (state.kind !== 'ready' || !record) {
     const shown: RecordPageState = state.kind !== 'ready' ? state : { kind: 'error', message: notFoundText }
@@ -438,7 +474,7 @@ export function RecordPage<R, D extends object>({
           aria-label={`${pageLabel} sections`}
           className="flex flex-none items-center gap-5 overflow-x-auto border-b border-border px-6 pt-3"
         >
-          {tabs.map((t, i) => {
+          {allTabs.map((t, i) => {
             const active = i === tabIndex
             return (
               <button
@@ -493,9 +529,23 @@ export function RecordPage<R, D extends object>({
               </div>
             </div>
           )}
-          {children(ctx, activeTab)}
+          {remCfg && activeTab.id === REMINDERS_TAB_ID ? (
+            // The panel carries its own REMINDERS heading, open count and Add button, so no card title here.
+            <div className="max-w-[860px] rounded-xl border border-border bg-card px-[18px] py-4">
+              <RemindersPanel entityType={remCfg.entityType} entityNo={recordNo} entityLabel={info.title} />
+            </div>
+          ) : (
+            children(ctx, activeTab)
+          )}
         </div>
       </section>
+      {remCfg && (
+        <ReminderDialog
+          open={reminderOpen}
+          onOpenChange={setReminderOpen}
+          target={{ entityType: remCfg.entityType, entityNo: recordNo, label: info.title }}
+        />
+      )}
     </>
   )
 }

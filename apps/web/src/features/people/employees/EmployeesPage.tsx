@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { type ListAction, type ListBulkAction, ListPage } from '@/components/list-page/ListPage'
 import type { EditorField } from '@/components/record-fields/model'
+import { type ReminderDeleteChoice, useReminderDeleteGuard } from '@/components/reminders/use-reminder-delete'
+import { useRemindersOn } from '@/components/reminders/use-reminders-on'
 import { useList, useRemove, useUpsert } from '@/data/queries'
 import { useMe } from '@/data/queries/session'
 import type { Employee } from '@/data/schemas'
@@ -55,7 +57,15 @@ export function EmployeesPage({ initialActiveId = null }: { initialActiveId?: st
   const me = useMe()
   const save = useUpsert('employees')
   const del = useRemove('employees')
-  const [bulkDeleting, setBulkDeleting] = useState<{ rows: Employee[]; clearSelection: () => void } | null>(null)
+  const [bulkDeleting, setBulkDeleting] = useState<{
+    rows: Employee[]
+    clearSelection: () => void
+    choice: ReminderDeleteChoice | null
+  } | null>(null)
+  // This page keeps its own bulk delete (it skips employees other records reference), so the open-reminders
+  // question for the selection is asked here, with the same guard `ListPage` uses for its delete.
+  const remindersOn = useRemindersOn()
+  const reminderGuard = useReminderDeleteGuard()
 
   const empNames = useMemo(() => new Map((employees.data ?? []).map((e) => [e.id, e.name])), [employees.data])
   const dataset = useMemo(() => makeEmployeesDataset(empNames), [empNames])
@@ -222,13 +232,19 @@ export function EmployeesPage({ initialActiveId = null }: { initialActiveId?: st
       label: 'Delete',
       icon: Trash2,
       danger: true,
-      run: (rows, { clearSelection }) => setBulkDeleting({ rows, clearSelection }),
+      run: async (rows, { clearSelection }) => {
+        const deletable = rows.filter((row) => !employeeDeleteBlocked(row, deleteRefs))
+        const answer = remindersOn
+          ? await reminderGuard.ask({ entityType: 'employee', nos: deletable.map((e) => e.id), nounPlural: 'employees' })
+          : { proceed: true, choice: null }
+        if (answer.proceed) setBulkDeleting({ rows, clearSelection, choice: answer.choice })
+      },
     },
   ]
 
   const confirmBulkDelete = async () => {
     if (!bulkDeleting) return
-    const { rows: selectedRows, clearSelection } = bulkDeleting
+    const { rows: selectedRows, clearSelection, choice } = bulkDeleting
     setBulkDeleting(null)
     const deletable: Employee[] = []
     const reasons: string[] = []
@@ -248,11 +264,17 @@ export function EmployeesPage({ initialActiveId = null }: { initialActiveId?: st
       return
     }
     clearSelection()
+    const undoReminders = remindersOn
+      ? await reminderGuard.apply({ entityType: 'employee', nos: deletable.map((e) => e.id) }, choice)
+      : undefined
     toast(`${deletable.length} ${deletable.length === 1 ? 'employee' : 'employees'} deleted`, {
       description: reasons.length > 0 ? `${reasons.length} referenced employee${reasons.length === 1 ? '' : 's'} skipped.` : undefined,
       action: {
         label: 'Undo',
-        onClick: () => void Promise.all(deletable.map((prev) => save.mutateAsync(prev))),
+        onClick: () => {
+          void Promise.all(deletable.map((prev) => save.mutateAsync(prev)))
+          undoReminders?.()
+        },
       },
     })
   }
@@ -261,6 +283,7 @@ export function EmployeesPage({ initialActiveId = null }: { initialActiveId?: st
     <>
       <ListPage<Employee>
         dataset={dataset}
+        reminders={{ entityType: 'employee', label: (e) => e.name }}
         rows={employees.data}
         isLoading={employees.isLoading}
         error={employees.error}
@@ -316,6 +339,7 @@ export function EmployeesPage({ initialActiveId = null }: { initialActiveId?: st
           },
         }}
       />
+      {remindersOn && reminderGuard.dialog}
       <ConfirmDialog
         open={!!bulkDeleting}
         danger

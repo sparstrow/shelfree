@@ -15,9 +15,9 @@
  * they live in a bespoke handler), then add one group to `SHORTCUT_GROUPS`.
  */
 import { DATA_GRID_SHORTCUTS } from '@/components/data-grid/shortcut-meta'
-import { LINE_GRID_SHORTCUTS } from '@/components/document/shortcut-meta'
-import { LIST_EDITOR_SHORTCUTS, LIST_PAGE_SHORTCUTS } from '@/components/list-page/shortcut-meta'
-import { RECORD_PAGE_SHORTCUTS } from '@/components/record-page/shortcut-meta'
+import { DOCUMENT_REMINDER_SHORTCUTS, LINE_GRID_SHORTCUTS } from '@/components/document/shortcut-meta'
+import { LIST_EDITOR_SHORTCUTS, LIST_PAGE_SHORTCUTS, LIST_REMINDER_SHORTCUTS } from '@/components/list-page/shortcut-meta'
+import { RECORD_PAGE_SHORTCUTS, RECORD_REMINDER_SHORTCUTS } from '@/components/record-page/shortcut-meta'
 import { FAVORITES_VIEWS_SHORTCUTS } from '@/components/saved-views/shortcut-meta'
 import { SETTINGS_FRAME_SHORTCUTS } from '@/components/settings/shortcut-meta'
 import { REGISTRATION_CANCEL_SHORTCUT, REGISTRATION_PRIMARY_SHORTCUT } from '@/features/settings/gst-registrations/shortcuts'
@@ -107,6 +107,12 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     { combo: 'Esc', desc: 'Discard and go back (to the item, or to the Items list).' },
   ]),
   group('document-lines', 'Document lines — purchase orders, receipts, BOMs, assembly orders', LINE_GRID_SHORTCUTS),
+  group('reminders-on-records', 'Reminders on records — lists, record pages, documents, drawers', [
+    ...LIST_REMINDER_SHORTCUTS.map((s) => ({ ...s, desc: `On a list: ${s.desc}` })),
+    ...RECORD_REMINDER_SHORTCUTS.map((s) => ({ ...s, desc: `On a record page: ${s.desc}` })),
+    ...DOCUMENT_REMINDER_SHORTCUTS.map((s) => ({ ...s, desc: `On a document: ${s.desc}` })),
+    { combo: 'Delete a record that has open reminders', desc: 'Asks first: Keep reminders, Delete with the record, or Cancel — then the usual confirm. Undo brings the record and its reminders back.' },
+  ]),
   group('notes', 'Notes (on any record)', [
     { combo: 'Ctrl/Cmd + Enter', desc: 'Add the note you’re typing. Notes are append-only — once added, nobody can edit or delete one.' },
   ]),

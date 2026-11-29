@@ -11,7 +11,7 @@
  * add actions, add drawer buttons, add shortcuts). It never copies the template.
  */
 import { useRouter } from '@tanstack/react-router'
-import { Copy, CopyPlus, ExternalLink, Eye, type LucideIcon, Pencil, Trash2 } from 'lucide-react'
+import { BellPlus, Copy, CopyPlus, ExternalLink, Eye, type LucideIcon, Pencil, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { TopBar } from '@/app/shell/TopBar'
@@ -35,9 +35,12 @@ import {
   drawerPrimaryButton,
   drawerSecondaryButton,
 } from '@/components/record-drawer/RecordDrawer'
+import { ReminderDialog, type ReminderDialogTarget } from '@/components/reminders/ReminderDialog'
+import { type ReminderDeleteChoice, useReminderDeleteGuard } from '@/components/reminders/use-reminder-delete'
+import { useRemindersOn } from '@/components/reminders/use-reminders-on'
 import { pluralNoun } from '@/domain/bulk-actions'
 import { int } from '@/lib/format'
-import { isTypingTarget } from '@/lib/keyboard'
+import { OPEN_LAYER_SELECTOR, isAddReminderKey, isTypingTarget } from '@/lib/keyboard'
 import type { ShortcutMeta } from '@/lib/shortcuts'
 
 /** What the preview drawer shows for a row (the template adds the close button and footer). */
@@ -97,6 +100,21 @@ export interface ListDelete<T> {
   run: (row: T) => Promise<unknown>
   /** Put the record back (the toast's Undo). */
   undo: (row: T) => void
+}
+
+/**
+ * Opt in to reminders (Reminders feature). The list gets *Add reminder…* in the row menu and `Shift + R` on the
+ * active row (both open the reminder dialog with that record fixed), and deleting a record that still has open
+ * reminders first asks what should happen to them. Off unless the page passes it; also off when the Reminders
+ * module is switched off.
+ */
+export interface ListReminders<T> {
+  /** Registry key of the record type — see `domain/reminder-targets.ts` (`purchaseOrder`, `vendor` …). */
+  entityType: string
+  /** The record's own number. Default: the dataset's row id. */
+  no?: (row: T) => string
+  /** What to call the record in the dialog until it is read (the stored label is always read again from the record). */
+  label?: (row: T) => string
 }
 
 /** Header and extras of an editable record in view mode. */
@@ -204,6 +222,8 @@ export interface ListPageProps<T> {
    * defines, like the built-in roles in Settings ▸ Team & roles.
    */
   noCreate?: boolean
+  /** Reminders on the rows: row menu *Add reminder…*, `Shift + R`, the open-reminders question when deleting. Off by default. */
+  reminders?: ListReminders<T>
 
   /** Row whose preview is open on arrival (`?sel=` deep links). */
   initialActiveId?: string | null
@@ -230,7 +250,7 @@ export interface ListPageProps<T> {
   readOnly?: boolean
 }
 
-const OPEN_LAYER = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"]'
+const OPEN_LAYER = OPEN_LAYER_SELECTOR
 
 function inEmbeddedScope(target: EventTarget | null, host: HTMLElement | null): boolean {
   if (!host) return false
@@ -273,6 +293,7 @@ export function ListPage<T>({
   preview,
   editor,
   noCreate = false,
+  reminders,
   initialActiveId = null,
   initialDraft,
   topBarExtra,
@@ -293,7 +314,16 @@ export function ListPage<T>({
     skipped: number
     reason: string
     clearSelection: () => void
+    choice: ReminderDeleteChoice | null
   } | null>(null)
+  // Reminders: the dialog's record stays set while it fades out, so its heading never flips.
+  const remindersOn = useRemindersOn()
+  const remCfg = remindersOn ? reminders : undefined
+  const [reminderTarget, setReminderTarget] = useState<ReminderDialogTarget | null>(null)
+  const [reminderOpen, setReminderOpen] = useState(false)
+  const reminderGuard = useReminderDeleteGuard()
+  // What the person chose for the open reminders of the record being deleted (null: it had none).
+  const [deleteChoice, setDeleteChoice] = useState<ReminderDeleteChoice | null>(null)
   const [editing, setEditing] = useState<Editing<T> | null>(() =>
     !readOnly && editor && initialDraft ? { mode: 'new', draft: initialDraft, orig: null, errors: {}, formError: '' } : null,
   )
@@ -334,6 +364,26 @@ export function ListPage<T>({
     }
   }
 
+  // ── reminders (opt-in) ──────────────────────────────────────────────────────
+  const reminderNo = (row: T) => remCfg?.no?.(row) ?? dataset.idOf(row)
+  const addReminder = (row: T) => {
+    if (!remCfg) return
+    setReminderTarget({ entityType: remCfg.entityType, entityNo: reminderNo(row), label: remCfg.label?.(row) })
+    setReminderOpen(true)
+  }
+
+  /** Delete step 1: the usual confirm, preceded — when the record has open reminders — by what to do with them. */
+  const requestDelete = async (row: T) => {
+    if (!remCfg) {
+      setDeleting(row)
+      return
+    }
+    const answer = await reminderGuard.ask({ entityType: remCfg.entityType, nos: [reminderNo(row)] })
+    if (!answer.proceed) return
+    setDeleteChoice(answer.choice)
+    setDeleting(row)
+  }
+
   const confirmDelete = async () => {
     const row = deleting
     if (!row || !effectiveRemove) return
@@ -345,9 +395,20 @@ export function ListPage<T>({
       toast(`Could not delete the ${noun}`, { description: 'Check your connection and try again.' })
       return
     }
+    // The record is gone: orphan or remove its reminders, and let Undo bring both back.
+    const undoReminders = remCfg
+      ? await reminderGuard.apply({ entityType: remCfg.entityType, nos: [reminderNo(row)] }, deleteChoice)
+      : undefined
+    setDeleteChoice(null)
     toast(`${capNoun} deleted`, {
       description: effectiveRemove.describe(row),
-      action: { label: 'Undo', onClick: () => effectiveRemove.undo(row) },
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          effectiveRemove.undo(row)
+          undoReminders?.()
+        },
+      },
     })
   }
 
@@ -377,12 +438,17 @@ export function ListPage<T>({
       })
       return
     }
-    setBulkDeleting({
-      eligible,
-      skipped: allSelected.length - eligible.length,
-      reason: blockedReason,
-      clearSelection,
-    })
+    const pending = { eligible, skipped: allSelected.length - eligible.length, reason: blockedReason, clearSelection }
+    if (!remCfg) {
+      setBulkDeleting({ ...pending, choice: null })
+      return
+    }
+    // One question for the whole selection (`3 purchase orders have 5 open reminders…`), then the usual confirm.
+    void reminderGuard
+      .ask({ entityType: remCfg.entityType, nos: eligible.map(reminderNo), nounPlural: dataset.nounPlural })
+      .then((answer) => {
+        if (answer.proceed) setBulkDeleting({ ...pending, choice: answer.choice })
+      })
   }
 
   const confirmBulkDelete = async () => {
@@ -406,6 +472,9 @@ export function ListPage<T>({
       return
     }
     pending.clearSelection()
+    const undoReminders = remCfg
+      ? await reminderGuard.apply({ entityType: remCfg.entityType, nos: pending.eligible.map(reminderNo) }, pending.choice)
+      : undefined
     toast(`${pluralNoun(pending.eligible.length, noun, dataset.nounPlural)} deleted`, {
       description:
         pending.skipped > 0
@@ -416,6 +485,7 @@ export function ListPage<T>({
         onClick: () => {
           if (batch) void batch.undo(pending.eligible)
           else if (effectiveRemove) pending.eligible.forEach((row) => effectiveRemove.undo(row))
+          undoReminders?.()
         },
       },
     })
@@ -520,7 +590,7 @@ export function ListPage<T>({
         if (reason) {
           toast.error(`${dataset.labelOf?.(active) ?? dataset.idOf(active)} can’t be deleted`, { description: reason })
         } else {
-          setDeleting(active)
+          void requestDelete(active)
         }
       }
     }
@@ -543,6 +613,19 @@ export function ListPage<T>({
         e.preventDefault()
         hit.run(active, listContext)
       }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  // Shift + R adds a reminder for the active row (opt-in: `reminders`).
+  useEffect(() => {
+    if (!remCfg || !active) return
+    const onKey = (e: KeyboardEvent) => {
+      if (!isAddReminderKey(e) || isTypingTarget(e.target) || document.querySelector(OPEN_LAYER)) return
+      if (embedded && !inEmbeddedScope(e.target, hostRef.current)) return
+      e.preventDefault()
+      addReminder(active)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -579,6 +662,7 @@ export function ListPage<T>({
   for (const a of effectiveActions) {
     gridActions.push({ label: a.label, icon: a.icon, disabled: a.when ? (row) => !a.when?.(row) : undefined, onSelect: (row) => a.run(row, listContext) })
   }
+  if (remCfg) gridActions.push({ label: 'Add reminder…', icon: BellPlus, onSelect: addReminder })
   gridActions.push({ label: 'Copy number', icon: Copy, onSelect: copyNo })
   if (effectiveRemove) {
     gridActions.push({
@@ -586,7 +670,7 @@ export function ListPage<T>({
       icon: Trash2,
       danger: true,
       disabled: effectiveRemove.blockedReason ? (row) => !!effectiveRemove.blockedReason?.(row) : undefined,
-      onSelect: setDeleting,
+      onSelect: (row) => void requestDelete(row),
     })
   }
 
@@ -632,7 +716,7 @@ export function ListPage<T>({
           {effectiveRemove && (
             <button
               type="button"
-              onClick={() => setDeleting(active)}
+              onClick={() => void requestDelete(active)}
               disabled={!!blocked}
               title={blocked ?? `Delete ${noun}`}
               aria-label={`Delete ${noun}`}
@@ -666,6 +750,11 @@ export function ListPage<T>({
           setEditing(null)
           setActiveId(null)
         }}
+        reminders={
+          remCfg && !activeEditing && active
+            ? { entityType: remCfg.entityType, entityNo: reminderNo(active), entityLabel: remCfg.label?.(active) }
+            : undefined
+        }
         editChildren={activeEditing ? editor.extraEdit?.(activeEditing.draft, activeEditing.mode, changeField, activeEditing.errors) : undefined}
         footer={
           activeEditing ? (
@@ -711,7 +800,7 @@ export function ListPage<T>({
               {effectiveRemove && (
                 <button
                   type="button"
-                  onClick={() => setDeleting(active)}
+                  onClick={() => void requestDelete(active)}
                   disabled={!!blocked}
                   title={blocked ?? `Delete ${noun}`}
                   aria-label={`Delete ${noun}`}
@@ -783,6 +872,8 @@ export function ListPage<T>({
         toolbarCreate={embedded ? newAction : undefined}
         containerRef={hostRef}
       />
+      {remCfg && <ReminderDialog open={reminderOpen} onOpenChange={setReminderOpen} target={reminderTarget ?? undefined} />}
+      {remCfg && reminderGuard.dialog}
       {effectiveRemove && (
         <ConfirmDialog
           open={!!deleting}
