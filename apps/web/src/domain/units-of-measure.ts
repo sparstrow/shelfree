@@ -9,6 +9,7 @@
  */
 import type { Item, ItemUnitSet } from '@/data/schemas'
 import { itemCategoryParent } from '@/domain/item'
+import { int } from '@/lib/format'
 
 export type UomCategoryId = 'count' | 'weight' | 'volume' | 'liquid' | 'length' | 'area'
 
@@ -116,9 +117,9 @@ export function suggestUqc(cat: string): string {
   return by[cat] ?? 'OTH'
 }
 
-/** 12 → `12`, 0.30479 → `0.305`, 1234.5 → `1,234.5` (en-IN, at most three decimals). */
+/** 12 → `12`, 0.30479 → `0.305`, 1234.5 → `1,234.5` (the person's number format, at most three decimals). */
 export function formatFactor(n: number): string {
-  return (Math.round(n * 1000) / 1000).toLocaleString('en-IN')
+  return int(n)
 }
 
 /** The stored conversion text for a unit: `1 PNL = 12 NOS`, or `—` for a standalone unit. */

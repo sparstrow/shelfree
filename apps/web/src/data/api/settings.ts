@@ -14,6 +14,7 @@ import {
 } from '@/domain/tax-settings'
 import { DEFAULT_PRODUCTION_SETTINGS } from '@/domain/assembly-order'
 import { REGIONAL_DEFAULTS, type RegionalSettings, normalizeRegional } from '@/domain/regional'
+import { setWorkspaceRegional } from '@/lib/format'
 import { setWorkspaceZone } from '@/lib/workspace-clock'
 import { type TermMap, applyTermPatch, knownTermKeys } from '@/domain/terminology'
 import { CUSTOMER_PRICING_MODES, DEFAULT_SALES_PRICING_SETTINGS } from '@/domain/sales-prices'
@@ -188,11 +189,13 @@ export const settingsApi = {
   get: (): Promise<Settings> => {
     const settings = read()
     setWorkspaceZone(settings.regional.timezone)
+    setWorkspaceRegional(settings.regional)
     return Promise.resolve(settings)
   },
   update: (next: Settings): Promise<Settings> => {
     const parsed = settingsSchema.parse(next)
     setWorkspaceZone(parsed.regional.timezone)
+    setWorkspaceRegional(parsed.regional)
     try {
       localStorage.setItem(KEY, JSON.stringify(parsed))
     } catch {
@@ -239,5 +242,7 @@ export const settingsApi = {
   updateTax: (next: Settings['tax']): Promise<Settings> => settingsApi.update({ ...read(), tax: next }),
 }
 
-// The workspace clock starts in the saved zone, before any screen asks for settings.
-setWorkspaceZone(read().regional.timezone)
+// The workspace clock and display formats start from the saved block, before any screen asks for settings.
+const initial = read().regional
+setWorkspaceZone(initial.timezone)
+setWorkspaceRegional(initial)

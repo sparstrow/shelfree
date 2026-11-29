@@ -33,23 +33,60 @@ export const LANGUAGE_OPTIONS = ['English (US)', 'English (UK)', 'English (India
 export const LOCALE_OPTIONS = ['en-IN', 'en-US', 'en-GB', 'hi-IN', 'fr-FR', 'de-DE', 'es-ES'] as const
 /** The empty string means "use the workspace's Regional & format value". */
 export const USE_WORKSPACE = ''
+/** "Match my device": the format the person's own device uses (detected from its locale). */
+export const USE_DEVICE = 'device'
 
 export interface PersonalRegional {
-  /** '' = the workspace date format. */
+  /** '' = the workspace date format; 'device' = the device's; else one of `DATE_FORMAT_OPTIONS`. */
   dateFmt: string
-  /** '' = the workspace number format. */
+  /** '' = the workspace number format; 'device' = the device's; else one of `NUMBER_FORMAT_OPTIONS`. */
   numFmt: string
 }
 
+/** What the device uses, mapped to the formats Shelfree offers. Unknown when it couldn't be detected. */
+export interface DeviceFormats {
+  dateFmt?: string
+  numFmt?: string
+}
+
 /**
- * The date and number format that applies to this user: their own choice when they made one, otherwise the
- * workspace's (Settings ▸ Regional & format). Currency, time zone and the financial year are never personal.
+ * Map the device's own rendering of two samples to the nearest offered formats: `sampleDate` is 5 December 2026
+ * written as two-digit day, two-digit month, four-digit year (`05/12/2026`, `12/05/2026`, `2026-12-05`,
+ * `05.12.2026`…); `sampleNumber` is 1234567.89 (`12,34,567.89`, `1,234,567.89`, `1.234.567,89`, `1 234 567,89`…).
+ * The caller gets the samples from `Intl`; this stays pure so it can be tested.
  */
-export function resolveRegional(workspace: RegionalSettings, personal: Partial<PersonalRegional> | undefined): RegionalSettings {
+export function deviceFormatsFrom(sampleDate: string, sampleNumber: string): DeviceFormats {
+  const out: DeviceFormats = {}
+  const digits = sampleDate.replace(/[^0-9]+/g, ' ').trim().split(' ')
+  if (digits.length === 3) {
+    if (digits[0] === '2026') out.dateFmt = 'YYYY-MM-DD'
+    else if (digits[0] === '12' && digits[1] === '05') out.dateFmt = 'MM/DD/YYYY'
+    else if (digits[0] === '05' && digits[1] === '12') out.dateFmt = 'DD/MM/YYYY'
+  }
+  const n = sampleNumber.replace(/[  ]/g, ' ')
+  if (/^12,34,567[.]89$/.test(n)) out.numFmt = '12,34,567.89'
+  else if (/^1,234,567[.]89$/.test(n)) out.numFmt = '1,234,567.89'
+  else if (/^1[.]234[.]567,89$/.test(n)) out.numFmt = '1.234.567,89'
+  else if (/^1 234 567[.,]89$/.test(n)) out.numFmt = '1 234 567.89'
+  return out
+}
+
+/**
+ * The date and number format that applies to this user: their own choice, the device's when they chose "Match my
+ * device" (falling back to the workspace's when it can't be detected), otherwise the workspace's (Settings ▸ Regional
+ * & format). Currency, time zone and the financial year are never personal.
+ */
+export function resolveRegional(
+  workspace: RegionalSettings,
+  personal: Partial<PersonalRegional> | undefined,
+  device: DeviceFormats = {},
+): RegionalSettings {
+  const pick = (mine: string | undefined, fromDevice: string | undefined, fallback: string) =>
+    !mine ? fallback : mine === USE_DEVICE ? (fromDevice ?? fallback) : mine
   return {
     ...workspace,
-    dateFmt: personal?.dateFmt ? personal.dateFmt : workspace.dateFmt,
-    numFmt: personal?.numFmt ? personal.numFmt : workspace.numFmt,
+    dateFmt: pick(personal?.dateFmt, device.dateFmt, workspace.dateFmt),
+    numFmt: pick(personal?.numFmt, device.numFmt, workspace.numFmt),
   }
 }
 

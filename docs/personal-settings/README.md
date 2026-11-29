@@ -40,7 +40,7 @@ collections and the UI store (`recents`); this record holds the *settings* about
 | Profile | `name`, `title`, `email`, `phone` (+ derived `avatar` = initials) | Kavitha Elumalai · Finance Manager · kavitha.elumalai@kanalora.example · +91 90031 44378 |
 | Appearance | `theme` `dark \| light \| system`, `defDensity` `compact \| comfortable` | `dark`, `compact` |
 | Notifications | `notifyLowStock`, `notifyPO`, `notifyMentions`, `notifyDigest`, `notifyChannel` (`In-app only \| In-app + email \| Email only`), `reminderDelivery` (`in-app \| email \| both`), `reminderToasts`, `reminderDefaultTime` (`HH:MM \| null`, `null` = workspace), `quietHoursOn`, `quietStart`, `quietEnd` (`HH:MM`) | on, on, on, off, `In-app + email`; reminders: `both` (derived from `notifyChannel` until changed; schema default `in-app`), on, `null`; quiet hours: off, `20:00`, `08:00` |
-| Language & region | `language`, `locale`, `dateFmt`, `numFmt` (`''` = workspace) | `English (India)`, `en-IN`, `''`, `''` |
+| Language & region | `language`, `locale`, `dateFmt`, `numFmt` (`''` = workspace, `'device'` = Match my device) | `English (India)`, `en-IN`, `''`, `''` |
 | Personal defaults | `defLanding`, `defLocation` (a warehouse **code**), `defAssemblyLoc` (a warehouse id, `''` = workspace), `defAssemblyQty` (int ≥ 1), `showTaxSplit` | `Purchasing · Purchase Orders`, `TVM-MAIN`, `''`, `1`, off |
 | Favorites & views | `showRecents` (the pins and views are the `favorites` / `savedViews` collections) | on |
 | Security | `twoFA` (a flag only) | on |
@@ -73,10 +73,23 @@ Settings ▸ Personal ▸ Notifications (`/settings/me-notifications`) includes 
 
 ### Language & region, and the one resolver
 Language and locale are the prototype's two rows (saved; the app is English only). **Date format** and **Number
-format** are an addition: a personal choice or *Workspace default (…)*. `resolveRegional(workspaceRegional, me)` in
-`domain/personal-preferences.ts` is the single place that decides which applies (currency, time zone, financial year
-and week start are never personal). The display helpers in `lib/format.ts` don't read either yet (G-029 / G-039);
-when they do, they call this resolver. Likewise `resolveAssemblyDefaults(me, production.outputLoc)` decides the
+format** are an addition, each with three choices (2026-11-29):
+
+| Choice | Stored | 5 Dec 2026 on Kavitha's en-US laptop |
+|---|---|---|
+| Workspace default (default) | `''` | `05/12/2026` (Regional & format) |
+| Match my device | `'device'` | `12/05/2026` (the device's locale) |
+| A format of their own | e.g. `'DD-MMM-YYYY'` | `05-Dec-2026` |
+
+Every option shows its result (5 Dec 2026 / 1234567.89), so nobody picks "device" blind. *Match my device* reads the
+device's locale once (`deviceFormats()` in `lib/format.ts`, via `Intl`) and maps it to the nearest offered format
+(`deviceFormatsFrom`, pure and tested: day-month order → `DD/MM/YYYY`, month first → `MM/DD/YYYY`, year first →
+`YYYY-MM-DD`; `de-DE` `05.12.2026` → `DD/MM/YYYY`); when it can't be read, the workspace format applies.
+`resolveRegional(workspaceRegional, me, device)` in `domain/personal-preferences.ts` is the single place that decides
+which applies. **Currency and time zone are never personal** — business dates and reminders follow the business clock
+(IST) — nor are the financial year and week start. The display helpers in `lib/format.ts` (`money`, `int`, `fmtDate`)
+print through it, so the choice reaches every screen (G-039 formats closed; translation still open).
+Personal formats change **screens only**: documents sent to vendors and customers use the workspace format. Likewise `resolveAssemblyDefaults(me, production.outputLoc)` decides the
 location and quantity of a new assembly order — it is wired into the assembly order editor now.
 
 ### Personal defaults
@@ -133,7 +146,8 @@ Favorites and saved views already have their tables (`favorites`, `saved_views`,
 Endpoints (the user is always the session user, never a request field):
 - `GET /me` → profile + settings. `PATCH /me/settings` — partial update of the keys above; unknown keys rejected;
   `default_assembly_qty` int ≥ 1; `theme` ∈ dark/light/system; `date_fmt`, `num_fmt` must be one of the workspace
-  options or empty.
+  options, `device`, or empty. `device` is resolved on the client (the server can't see the device's locale); server-
+  rendered output for the user (emails to them) uses the workspace format for `device`.
 - `PATCH /me/profile` — name, title, email, phone; email change re-verifies; mirrors to `users` / `employees` in one
   transaction; returns 409 on a duplicate email.
 - `POST /me/password` `{ current, next }` — check current hash and policy (min 10, mixed case, digit, not reused); 422
@@ -152,5 +166,4 @@ Endpoints (the user is always the session user, never a request field):
   e-invoices always use the workspace format (the backend renders them).
 - Defaults deliberately differ from the prototype in two places: density `compact` and landing `Purchasing · Purchase
   Orders` (both = today's behaviour; the prototype stored but never applied them).
-- Deferred: delivering notifications (G-040), real 2FA / sessions (G-040), translation and applying personal formats
-  (G-039), tax-split columns (G-038), profile photo and Employee mirror (G-041).
+- Deferred: delivering notifications (G-040), real 2FA / sessions (G-040), translation (G-039), tax-split columns (G-038), profile photo and Employee mirror (G-041).

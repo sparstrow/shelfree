@@ -104,13 +104,13 @@ export const LANGUAGE_HELP: HelpMap = {
   formats: { title: 'Formats', body: 'Leave these on the workspace setting unless you want your own. They only change what you see.' },
   dateFmt: {
     title: 'Date format',
-    body: 'How dates read to you. “Workspace default” follows Settings ▸ Regional & format.',
-    note: 'Documents and exports keep the workspace format.',
+    body: 'How dates read to you. “Workspace default” follows Settings ▸ Regional & format; “Match my device” follows your computer or phone. Each option shows 5 December 2026 as it would read.',
+    note: 'Documents sent to vendors and customers keep the workspace format. Grid CSV exports follow what you see.',
   },
   numFmt: {
     title: 'Number format',
-    body: 'How digits are grouped for you. “Workspace default” follows Settings ▸ Regional & format.',
-    note: 'Documents and exports keep the workspace format.',
+    body: 'How digits are grouped for you. “Workspace default” follows Settings ▸ Regional & format; “Match my device” follows your computer or phone. Currency is always the workspace’s.',
+    note: 'Documents sent to vendors and customers keep the workspace format. Grid CSV exports follow what you see.',
   },
 }
 

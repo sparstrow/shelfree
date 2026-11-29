@@ -6,6 +6,8 @@ import {
   normalizeProfile,
   oppositeTheme,
   resolveAssemblyDefaults,
+  USE_DEVICE,
+  deviceFormatsFrom,
   resolveRegional,
   resolveTheme,
   validatePasswordChange,
@@ -40,6 +42,33 @@ describe('resolveRegional', () => {
     expect(out.numFmt).toBe('1,234,567.89')
     expect(out.currency).toBe(REGIONAL_DEFAULTS.currency)
     expect(out.fiscalStart).toBe(REGIONAL_DEFAULTS.fiscalStart)
+  })
+  it('follows the device when the person chose Match my device', () => {
+    // Kavitha's laptop is set to English (United States): 5 Dec 2026 reads 12/05/2026 there.
+    const us = deviceFormatsFrom('12/05/2026', '1,234,567.89')
+    const out = resolveRegional(REGIONAL_DEFAULTS, { dateFmt: USE_DEVICE, numFmt: USE_DEVICE }, us)
+    expect(out.dateFmt).toBe('MM/DD/YYYY')
+    expect(out.numFmt).toBe('1,234,567.89')
+    expect(out.currency).toBe('INR')
+    expect(out.timezone).toBe(REGIONAL_DEFAULTS.timezone)
+  })
+  it('falls back to the workspace when the device format is unknown', () => {
+    const out = resolveRegional(REGIONAL_DEFAULTS, { dateFmt: USE_DEVICE, numFmt: USE_DEVICE }, {})
+    expect(out.dateFmt).toBe('DD/MM/YYYY')
+    expect(out.numFmt).toBe('12,34,567.89')
+  })
+})
+
+describe('deviceFormatsFrom', () => {
+  it('maps common device locales to the offered formats', () => {
+    expect(deviceFormatsFrom('05/12/2026', '12,34,567.89')).toEqual({ dateFmt: 'DD/MM/YYYY', numFmt: '12,34,567.89' }) // en-IN
+    expect(deviceFormatsFrom('12/05/2026', '1,234,567.89')).toEqual({ dateFmt: 'MM/DD/YYYY', numFmt: '1,234,567.89' }) // en-US
+    expect(deviceFormatsFrom('2026-12-05', '1 234 567,89')).toEqual({ dateFmt: 'YYYY-MM-DD', numFmt: '1 234 567.89' }) // sv-SE
+    expect(deviceFormatsFrom('05.12.2026', '1.234.567,89')).toEqual({ dateFmt: 'DD/MM/YYYY', numFmt: '1.234.567,89' }) // de-DE
+    expect(deviceFormatsFrom('05/12/2026', '1 234 567,89').numFmt).toBe('1 234 567.89') // fr-FR
+  })
+  it('leaves a format unknown when it cannot be read', () => {
+    expect(deviceFormatsFrom('٠٥/١٢/٢٠٢٦', '١٬٢٣٤٬٥٦٧٫٨٩')).toEqual({})
   })
 })
 

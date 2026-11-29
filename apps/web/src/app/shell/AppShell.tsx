@@ -1,9 +1,12 @@
 import { Outlet, useRouterState } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { useUi } from '@/app/stores/ui'
 import { applyTheme, useShownTheme } from '@/app/use-theme'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useMe } from '@/data/queries/session'
+import { useSettings } from '@/data/queries/settings'
+import { displayFormat } from '@/lib/format'
 import { ReminderScheduler } from './ReminderScheduler'
 import { Sidebar } from './Sidebar'
 import { TabStrip } from './TabStrip'
@@ -17,6 +20,13 @@ export function AppShell() {
   const pushRecent = useUi((s) => s.pushRecent)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   useGoKeys()
+  // Display formats (lib/format.ts) are set by the data layer — from storage before the first paint, then on every
+  // save. Reading the two queries re-renders the shell after a save; the key is only what the screen prints, so the
+  // page is drawn again when (and only when) that changes — never on first load.
+  useSettings()
+  useMe()
+  const shown = displayFormat()
+  const formatKey = `${shown.currency}|${shown.dateFmt}|${shown.numFmt}`
 
   useEffect(() => {
     applyTheme(theme)
@@ -36,7 +46,9 @@ export function AppShell() {
         <Sidebar />
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           <TabStrip />
-          <Outlet />
+          <Fragment key={formatKey}>
+            <Outlet />
+          </Fragment>
         </main>
         <ReminderScheduler />
         {/* Bottom-centre: toasts must never cover the drawer's action buttons (right side). */}
