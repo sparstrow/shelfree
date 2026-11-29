@@ -45,6 +45,8 @@ import { GstRegistrationsSection } from './gst-registrations/GstRegistrationsSec
 import { GST_REGISTRATIONS_HELP } from './gst-registrations/help'
 import { RegionalSection } from './regional/RegionalSection'
 import { REGIONAL_HELP } from './regional/help'
+import { RemindersSettingsSection } from './reminders/RemindersSettingsSection'
+import { REMINDER_SETTINGS_HELP } from './reminders/help'
 import { TerminologySection } from './terminology/TerminologySection'
 import { TERMINOLOGY_HELP } from './terminology/help'
 // Run 2.6 — Personal.
@@ -88,6 +90,7 @@ export const SETTINGS_SECTIONS: Readonly<Record<string, SettingsSectionComponent
   assembly: AssemblyProductionSection,
   'ws-gst': GstRegistrationsSection,
   'ws-regional': RegionalSection,
+  'ws-reminders': RemindersSettingsSection,
   terminology: TerminologySection,
   // Run 2.5b — Workspace (part B)
   'ws-modules': ModulesCapabilitiesSection,
@@ -123,6 +126,7 @@ export const SETTINGS_HELP_MAPS: Readonly<Record<string, HelpMap>> = {
   assembly: ASSEMBLY_PRODUCTION_HELP,
   'ws-gst': GST_REGISTRATIONS_HELP,
   'ws-regional': REGIONAL_HELP,
+  'ws-reminders': REMINDER_SETTINGS_HELP,
   terminology: TERMINOLOGY_HELP,
   // Run 2.5b — Workspace (part B)
   'ws-modules': MODULES_HELP,

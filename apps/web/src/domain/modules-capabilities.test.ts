@@ -31,16 +31,18 @@ describe('modules', () => {
       'warehouse',
       'production',
       'people',
+      'reminders',
     ])
-    expect(enabledModuleIds(DEFAULT_MODULES)).toHaveLength(8)
+    expect(enabledModuleIds(DEFAULT_MODULES)).toHaveLength(9)
   })
 
   it('normalizes: every module present, locked ones on', () => {
     const n = normalizeModules({ home: false, sales: false })
-    expect(Object.keys(n)).toHaveLength(8)
+    expect(Object.keys(n)).toHaveLength(9)
     expect(n.home).toBe(true)
     expect(n.sales).toBe(false)
     expect(n.finance).toBe(true)
+    expect(n.reminders).toBe(true)
   })
 
   it('says why a module is hidden, except for the locked ones', () => {

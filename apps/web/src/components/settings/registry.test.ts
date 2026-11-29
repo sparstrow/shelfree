@@ -109,6 +109,7 @@ describe('settings registry', () => {
     expect(legacyRedirect('cfg-tax')).toBe('/settings/shared/tax-codes')
 
     expect(legacyRedirect('ws-profile')).toBeNull()
+    expect(legacyRedirect('ws-reminders')).toBeNull()
     expect(legacyRedirect('me-profile')).toBeNull()
     expect(legacyRedirect('shortcuts')).toBeNull()
     expect(legacyRedirect('unknown-id')).toBeNull()
@@ -119,6 +120,13 @@ describe('settings registry', () => {
     expect(findSection('purchasing', 'uom')).toBeNull()
     expect(findSection('shared', 'sequences')?.section.label).toBe('Number sequences')
     expect(findCentralSection('ws-profile')?.area.id).toBe('workspace')
+    expect(findCentralSection('ws-reminders')).toMatchObject({
+      area: { id: 'workspace' },
+      section: { id: 'ws-reminders', label: 'Reminders', type: 'form' },
+    })
+    expect(sectionPath('workspace', 'ws-reminders')).toBe('/settings/ws-reminders')
+    const wsIds = SETTINGS_AREAS.find((a) => a.id === 'workspace')?.sections.map((s) => s.id) ?? []
+    expect(wsIds.indexOf('ws-reminders')).toBe(wsIds.indexOf('ws-regional') + 1)
     expect(findCentralSection('shortcuts')?.area.id).toBe('personal')
     expect(findCentralSection('uom')).toBeNull()
     expect(firstSection('workspace').id).toBe('ws-profile')

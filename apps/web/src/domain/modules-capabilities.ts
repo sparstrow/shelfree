@@ -15,6 +15,7 @@ export const WORKSPACE_MODULES = [
   { id: 'production', name: 'Production', locked: false },
   { id: 'people', name: 'People', locked: false },
   { id: 'notes', name: 'Notes', locked: false },
+  { id: 'reminders', name: 'Reminders', locked: false },
 ] as const
 
 export type WorkspaceModuleId = (typeof WORKSPACE_MODULES)[number]['id']

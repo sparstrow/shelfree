@@ -1,55 +1,129 @@
+import { useMemo } from 'react'
 import { SettingsSection } from '@/components/settings/SettingsSection'
 import type { SettingsGroup } from '@/components/settings/rows'
 import type { Me } from '@/data/api/session'
+import { useReminderSettings, useSettings } from '@/data/queries/settings'
+import { REMINDER_DELIVERIES } from '@/data/schemas'
 import { NOTIFY_CHANNEL_OPTIONS } from '@/domain/personal-preferences'
+import { optionalTimeError } from '@/domain/reminder-settings'
+import { REMINDER_DELIVERY_LABELS } from '@/domain/reminders'
 import { NOTIFICATIONS_HELP } from './help'
 import { useMeBlock } from './use-me-block'
 
-const KEYS = ['notifyLowStock', 'notifyPO', 'notifyMentions', 'notifyDigest', 'notifyChannel'] as const
-type Block = Pick<Me, (typeof KEYS)[number]>
+const KEYS = [
+  'notifyLowStock',
+  'notifyPO',
+  'notifyMentions',
+  'notifyDigest',
+  'notifyChannel',
+  'reminderDelivery',
+  'reminderToasts',
+  'reminderDefaultTime',
+] as const
 
-const GROUPS: readonly SettingsGroup<Block>[] = [
-  {
-    id: 'alerts',
-    title: 'Alerts',
-    rows: [
-      { key: 'notifyLowStock', label: 'Low-stock alerts', control: { type: 'switch' }, default: true },
-      { key: 'notifyPO', label: 'Purchase order updates', control: { type: 'switch' }, default: true },
-      { key: 'notifyMentions', label: 'Mentions', control: { type: 'switch' }, default: true },
-      { key: 'notifyDigest', label: 'Weekly digest', control: { type: 'switch' }, default: false },
-    ],
-  },
-  {
-    id: 'delivery',
-    title: 'Delivery',
-    rows: [
-      {
-        key: 'notifyChannel',
-        label: 'Delivery channel',
-        control: { type: 'select', options: NOTIFY_CHANNEL_OPTIONS.map((value) => ({ value, label: value })) },
-        default: 'In-app + email',
-      },
-    ],
-  },
-]
+type Block = Pick<Me, (typeof KEYS)[number]>
+type Draft = Omit<Block, 'reminderDefaultTime'> & { reminderDefaultTime: string }
+
+const REMINDER_DELIVERY_OPTIONS = REMINDER_DELIVERIES.map((value) => ({
+  value,
+  label: REMINDER_DELIVERY_LABELS[value],
+}))
 
 /**
- * Settings ▸ Personal ▸ Notifications (`/settings/me-notifications`). Stored per user; no notification is sent yet
- * (the backend's notifier reads these flags).
+ * Settings ▸ Personal ▸ Notifications (`/settings/me-notifications`). Stored per user; alert flags await the
+ * backend notifier, while the Reminders group drives in-app reminders immediately.
  */
 export function NotificationsSection() {
   const block = useMeBlock(KEYS)
+  const settings = useSettings()
+  const reminderSettings = useReminderSettings()
+
+  const saved = useMemo<Draft | undefined>(
+    () => (block.saved ? { ...block.saved, reminderDefaultTime: block.saved.reminderDefaultTime ?? '' } : undefined),
+    [block.saved],
+  )
+
+  const groups = useMemo<readonly SettingsGroup<Draft>[]>(
+    () => [
+      {
+        id: 'alerts',
+        title: 'Alerts',
+        rows: [
+          { key: 'notifyLowStock', label: 'Low-stock alerts', control: { type: 'switch' }, default: true },
+          { key: 'notifyPO', label: 'Purchase order updates', control: { type: 'switch' }, default: true },
+          { key: 'notifyMentions', label: 'Mentions', control: { type: 'switch' }, default: true },
+          { key: 'notifyDigest', label: 'Weekly digest', control: { type: 'switch' }, default: false },
+        ],
+      },
+      {
+        id: 'delivery',
+        title: 'Delivery',
+        rows: [
+          {
+            key: 'notifyChannel',
+            label: 'Delivery channel',
+            control: { type: 'select', options: NOTIFY_CHANNEL_OPTIONS.map((value) => ({ value, label: value })) },
+            default: 'In-app + email',
+          },
+        ],
+      },
+      {
+        id: 'reminders',
+        title: 'Reminders',
+        rows: [
+          {
+            key: 'reminderDelivery',
+            label: 'Reminder delivery',
+            control: reminderSettings.emailEnabled
+              ? { type: 'select', options: REMINDER_DELIVERY_OPTIONS }
+              : { type: 'readonly', format: () => REMINDER_DELIVERY_LABELS['in-app'] },
+            default: 'in-app',
+            defaultText: REMINDER_DELIVERY_LABELS['in-app'],
+          },
+          {
+            key: 'reminderToasts',
+            label: 'Reminder pop-ups',
+            control: { type: 'switch' },
+            default: true,
+          },
+          {
+            key: 'reminderDefaultTime',
+            label: 'Default reminder time',
+            control: {
+              type: 'text',
+              inputMode: 'numeric',
+              mono: true,
+              placeholder: reminderSettings.defaultTime,
+            },
+            default: '',
+            defaultText: `Workspace default (${reminderSettings.defaultTime})`,
+            validate: (v) => optionalTimeError(String(v)),
+          },
+        ],
+      },
+    ],
+    [reminderSettings.emailEnabled, reminderSettings.defaultTime],
+  )
+
   return (
-    <SettingsSection<Block>
+    <SettingsSection<Draft>
       id="me-notifications"
       title="Notifications"
       help={NOTIFICATIONS_HELP}
-      saved={block.saved}
-      isLoading={block.isLoading}
-      error={block.error}
-      onRetry={block.onRetry}
-      onSave={(next) => block.onSave(next)}
-      groups={GROUPS}
+      saved={saved}
+      isLoading={block.isLoading || settings.isLoading}
+      error={block.error ?? settings.error}
+      onRetry={() => {
+        block.onRetry()
+        void settings.refetch()
+      }}
+      onSave={(next) =>
+        block.onSave({
+          ...next,
+          reminderDefaultTime: next.reminderDefaultTime.trim() || null,
+        })
+      }
+      groups={groups}
     />
   )
 }
