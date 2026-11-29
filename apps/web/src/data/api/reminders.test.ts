@@ -251,6 +251,14 @@ describe('when the linked record is deleted', () => {
     expect((await api.reminders.get(done.no))?.orphanedAt).toBeNull()
   })
 
+  it('openOn counts open and snoozed reminders on the given records, without notes', async () => {
+    const { open, snoozed } = await setup()
+    const found = await remindersApi.openOn('purchaseOrder', ['PO00001', 'PO00009'])
+    expect(found.map((r) => r.no).sort()).toEqual([open.no, snoozed.no].sort())
+    expect(found.every((r) => r.entityNo === 'PO00001' && !('notes' in r))).toBe(true)
+    expect(await remindersApi.openOn('vendor', ['PO00001'])).toEqual([])
+  })
+
   it('does nothing when the record has no reminders', async () => {
     expect(await remindersApi.orphanFor('purchaseOrder', 'PO00009')).toEqual([])
     expect(await remindersApi.removeFor('purchaseOrder', 'PO00009')).toEqual({ removed: [], orphanedBefore: [] })

@@ -4,6 +4,7 @@ import {
   type ReminderSettings,
   REMINDER_SETTINGS_DEFAULTS,
   batchForToast,
+  bulkDeleteDialogText,
   canAssignTo,
   canEdit,
   canSeeNotes,
@@ -548,5 +549,12 @@ describe('deleting a linked record', () => {
   it('words the dialog for one and for many', () => {
     expect(deleteDialogText('PO00051', 1)).toBe('PO00051 has 1 open reminder. What should happen to it?')
     expect(deleteDialogText('PO00051', 3)).toBe('PO00051 has 3 open reminders. What should happen to them?')
+  })
+
+  it('words the dialog for several records at once', () => {
+    expect(bulkDeleteDialogText(['PO00051'], 2, 'purchase orders')).toBe('PO00051 has 2 open reminders. What should happen to them?')
+    expect(bulkDeleteDialogText(['PO00051', 'PO00052', 'PO00053'], 5, 'purchase orders')).toBe(
+      '3 purchase orders have 5 open reminders. What should happen to them?',
+    )
   })
 })

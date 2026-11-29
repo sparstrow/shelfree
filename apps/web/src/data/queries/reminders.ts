@@ -186,3 +186,11 @@ export function useRestoreReminders() {
     onSuccess: invalidate,
   })
 }
+
+/**
+ * Which of these records still have open (or snoozed) reminders — the delete dialog's count. A plain async
+ * function, not a query: it must be fresh at the moment of deleting. Returns `{ no, entityNo }` rows, no notes.
+ */
+export function useOpenRemindersOn() {
+  return (entityType: string, entityNos: readonly string[]) => remindersApi.openOn(entityType, entityNos)
+}

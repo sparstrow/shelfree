@@ -516,3 +516,13 @@ export function deleteDialogText(entityNo: string, count: number): string {
     ? `${entityNo} has 1 open reminder. What should happen to it?`
     : `${entityNo} has ${count} open reminders. What should happen to them?`
 }
+
+/**
+ * The delete dialog's question for several records at once. `withOpen` lists the record numbers that have open
+ * reminders (a record may appear once); `count` is how many open reminders they hold in all. One record reads like
+ * `deleteDialogText`; several read `3 purchase orders have 5 open reminders. What should happen to them?`
+ */
+export function bulkDeleteDialogText(withOpen: readonly string[], count: number, nounPlural: string): string {
+  if (withOpen.length === 1) return deleteDialogText(withOpen[0], count)
+  return `${withOpen.length} ${nounPlural} have ${count} open reminders. What should happen to them?`
+}

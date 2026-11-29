@@ -35,6 +35,7 @@ import {
   cascadeOnDelete,
   orphanOnDelete,
   isDue,
+  openRemindersFor,
   sortReminders,
 } from '@/domain/reminders'
 import { CommandError, issueNumber } from './commands'
@@ -284,6 +285,16 @@ export const remindersApi = {
     const before = orphaned.map((o) => all.find((r) => r.no === o.no) as Reminder)
     await api.reminders.upsertMany(orphaned)
     return before
+  },
+
+  /**
+   * The open and snoozed reminders (not orphaned) on any of these records — what the delete dialog counts.
+   * Not filtered by owner: the person deleting the record decides for everyone's reminders, but only the
+   * number and record come back, never the notes. `GET /reminders?entity_type=&entity_no[]=&open=true`.
+   */
+  openOn: async (entityType: string, entityNos: readonly string[]): Promise<{ no: string; entityNo: string }[]> => {
+    const all = await api.reminders.list()
+    return entityNos.flatMap((entityNo) => openRemindersFor(all, entityType, entityNo).map((r) => ({ no: r.no, entityNo })))
   },
 
   /**
