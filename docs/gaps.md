@@ -180,6 +180,17 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
   not to the linked Employee (`empId`), whose phone / title stay as they were. *Fix by:* backend (single person record
   behind user and employee; avatar upload).
 
+### Reminders (run R1)
+
+- **G-042 · Reminder times use the browser's clock, not the workspace time zone** — due, snooze and fired times are
+  wall-clock strings (`YYYY-MM-DDTHH:mm`) and "now" comes from `toLocalStamp(new Date())`, so they follow the browser's
+  zone while Regional & format shows `settings.regional.timezone` (see G-029). Fine for one shop in one zone. *Fix by:* the
+  G-029 task (one provider for the workspace zone), and on the backend store UTC + render in the workspace zone.
+- **G-043 · The generic `useList('reminders')` returns every reminder** — the collection is registered like the others, so a
+  screen that reads it directly bypasses the owner / assignee visibility and notes redaction in `data/api/reminders.ts`.
+  Screens must use `useReminders` / `useRecordReminders` / `useDueReminders`. *Fix by:* backend (the endpoint filters by
+  session); until then, review any `useList('reminders')` in a PR.
+
 ## Closed
 
 - **G-017 · Locations didn't read GST registrations** (closed 2026-11-25, run 2.5a) — `validateLocation` refuses *Active* (and moving an
