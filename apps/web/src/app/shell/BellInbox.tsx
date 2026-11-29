@@ -7,35 +7,15 @@ import { useRouter } from '@tanstack/react-router'
 import { AlertCircle, ArrowRight, Bell, Check, ChevronDown, Clock, ExternalLink } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { SnoozeMenu } from '@/components/reminders/SnoozeMenu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useCompleteReminder, useDueReminders, useSnoozeReminder } from '@/data/queries/reminders'
-import { useMe } from '@/data/queries/session'
-import { useReminderSettings, useSettings } from '@/data/queries/settings'
+import { useSettings } from '@/data/queries/settings'
 import { isModuleOn } from '@/domain/modules-capabilities'
-import {
-  bellBadge,
-  formatDueStamp,
-  timedSnoozePresets,
-} from '@/domain/reminder-delivery'
+import { bellBadge, formatDueStamp } from '@/domain/reminder-delivery'
 import { recordPath, targetLabel } from '@/domain/reminder-targets'
-import {
-  type ReminderRow,
-  SNOOZE_PRESET_LABELS,
-  type TimedSnoozePreset,
-  effectiveDue,
-  isOverdue,
-  resolveDefaultTime,
-  resolveSnooze,
-  sortReminders,
-  toLocalStamp,
-} from '@/domain/reminders'
+import { type ReminderRow, effectiveDue, isOverdue, sortReminders, toLocalStamp } from '@/domain/reminders'
 import { isTypingTarget } from '@/lib/keyboard'
 import { cn } from '@/lib/utils'
 import { useBellStore } from './bell-store'
@@ -80,8 +60,6 @@ function RemindersBell() {
 
   const dueQuery = useDueReminders()
   const now = useNowStamp(30_000)
-  const me = useMe().data
-  const reminderSettings = useReminderSettings()
   const snoozeReminder = useSnoozeReminder()
   const completeReminder = useCompleteReminder()
 
@@ -92,13 +70,15 @@ function RemindersBell() {
   const count = rows.length
   const badge = bellBadge(count)
 
-  const presets = useMemo<readonly TimedSnoozePreset[]>(() => {
-    const timed = timedSnoozePresets(reminderSettings.snoozePresets)
-    return timed.length > 0 ? timed : ['1h']
-  }, [reminderSettings.snoozePresets])
-
   const [activeIndex, setActiveIndex] = useState(0)
-  const [snoozeRowNo, setSnoozeRowNo] = useState<string | null>(null)
+  // The row whose snooze menu is open (`Z` or the button), and the row whose "Pick date & time" form is open.
+  const [menuRowNo, setMenuRowNo] = useState<string | null>(null)
+  const [pickRowNo, setPickRowNo] = useState<string | null>(null)
+  const snoozeRowNo = menuRowNo ?? pickRowNo
+  const closeSnooze = () => {
+    setMenuRowNo(null)
+    setPickRowNo(null)
+  }
   const [pulsing, setPulsing] = useState(false)
 
   const prevCountRef = useRef<number | null>(null)
@@ -124,7 +104,7 @@ function RemindersBell() {
   const [prevOpen, setPrevOpen] = useState(open)
   if (prevOpen !== open) {
     setPrevOpen(open)
-    setSnoozeRowNo(null)
+    closeSnooze()
     if (open) setActiveIndex(0)
   }
 
@@ -157,15 +137,13 @@ function RemindersBell() {
   const openRecord = (r: ReminderRow) => {
     if (r.orphanedAt) return
     navigatingRef.current = true
-    setSnoozeRowNo(null)
+    closeSnooze()
     setOpen(false)
     router.history.push(recordPath(r.entityType, r.entityNo))
   }
 
-  const handleSnooze = async (r: ReminderRow, preset: TimedSnoozePreset) => {
-    setSnoozeRowNo(null)
-    const defaultTime = resolveDefaultTime(me?.reminderDefaultTime, reminderSettings.defaultTime)
-    const until = resolveSnooze(preset, toLocalStamp(new Date()), defaultTime)
+  const handleSnooze = async (r: ReminderRow, until: string) => {
+    closeSnooze()
     try {
       await snoozeReminder.mutateAsync({ no: r.no, until })
     } catch (e) {
@@ -176,7 +154,7 @@ function RemindersBell() {
   }
 
   const handleDone = async (r: ReminderRow) => {
-    setSnoozeRowNo(null)
+    closeSnooze()
     try {
       const result = await completeReminder.mutateAsync(r.no)
       if (result.next) showNextReminderToast(result.next.dueAt)
@@ -216,7 +194,7 @@ function RemindersBell() {
       const active = safeActiveIndex >= 0 ? rows[safeActiveIndex] : undefined
       if (active) {
         e.preventDefault()
-        setSnoozeRowNo(active.no)
+        setMenuRowNo(active.no)
       }
     }
   }
@@ -268,7 +246,7 @@ function RemindersBell() {
         onEscapeKeyDown={(e) => {
           if (snoozeRowNo !== null) {
             e.preventDefault()
-            setSnoozeRowNo(null)
+            closeSnooze()
           }
         }}
         onFocusOutside={(e) => {
@@ -320,7 +298,6 @@ function RemindersBell() {
                 const dueLabel = formatDueStamp(effectiveDue(r), now)
                 const typeLabel = targetLabel(r.entityType)
                 const cleanNotes = r.notes.replace(/\s+/g, ' ').trim()
-                const snoozeOpen = snoozeRowNo === r.no
 
                 return (
                   <div
@@ -397,42 +374,30 @@ function RemindersBell() {
                         </TooltipContent>
                       </Tooltip>
 
-                      <DropdownMenu
-                        open={snoozeOpen}
-                        onOpenChange={(next) => {
-                          setSnoozeRowNo(next ? r.no : null)
-                          if (!next && open) {
-                            window.requestAnimationFrame(() => listRef.current?.focus())
-                          }
-                        }}
-                      >
-                        <Tooltip>
+                      <Tooltip>
+                        <SnoozeMenu
+                          onSnooze={(until) => handleSnooze(r, until)}
+                          menuOpen={menuRowNo === r.no}
+                          onMenuOpenChange={(next) => {
+                            setMenuRowNo(next ? r.no : null)
+                            // Back to the list so the arrow keys keep working — unless "Pick date & time" is next.
+                            if (!next && open) window.requestAnimationFrame(() => listRef.current?.focus({ preventScroll: true }))
+                          }}
+                          pickOpen={pickRowNo === r.no}
+                          onPickOpenChange={(next) => {
+                            setPickRowNo(next ? r.no : null)
+                            if (!next && open) window.requestAnimationFrame(() => listRef.current?.focus({ preventScroll: true }))
+                          }}
+                        >
                           <TooltipTrigger asChild>
-                            <DropdownMenuTrigger asChild>
-                              <button
-                                type="button"
-                                aria-label="Snooze"
-                                className={rowActionClass}
-                              >
-                                <Clock className="size-3.5" strokeWidth={2} />
-                                <ChevronDown className="size-3 opacity-70" strokeWidth={2} />
-                              </button>
-                            </DropdownMenuTrigger>
+                            <button type="button" aria-label="Snooze" className={rowActionClass}>
+                              <Clock className="size-3.5" strokeWidth={2} />
+                              <ChevronDown className="size-3 opacity-70" strokeWidth={2} />
+                            </button>
                           </TooltipTrigger>
-                          <TooltipContent side="top">Snooze (Z)</TooltipContent>
-                        </Tooltip>
-                        <DropdownMenuContent align="end" className="w-auto min-w-[156px]">
-                          {presets.map((preset) => (
-                            <DropdownMenuItem
-                              key={preset}
-                              onSelect={() => void handleSnooze(r, preset)}
-                              className="text-[12.5px]"
-                            >
-                              {SNOOZE_PRESET_LABELS[preset]}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                        </SnoozeMenu>
+                        <TooltipContent side="top">Snooze (Z)</TooltipContent>
+                      </Tooltip>
 
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -462,7 +427,7 @@ function RemindersBell() {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
               e.preventDefault()
               navigatingRef.current = true
-              setSnoozeRowNo(null)
+              closeSnooze()
               setOpen(false)
               router.history.push('/reminders?view=overdue')
             }}

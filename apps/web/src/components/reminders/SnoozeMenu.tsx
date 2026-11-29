@@ -120,6 +120,9 @@ export interface SnoozeMenuProps {
   /** Open "Pick date & time" from outside (a row's right-click menu). Uncontrolled when omitted. */
   pickOpen?: boolean
   onPickOpenChange?: (open: boolean) => void
+  /** Open or close the preset menu from outside (the bell's `Z`). Uncontrolled when omitted. */
+  menuOpen?: boolean
+  onMenuOpenChange?: (open: boolean) => void
   align?: 'start' | 'center' | 'end'
   className?: string
 }
@@ -128,14 +131,29 @@ export interface SnoozeMenuProps {
  * Snooze ▾ — the workspace's presets (15 minutes, 1 hour, Tomorrow, Next Monday), each with the exact time it
  * means, and "Pick date & time", which opens a small date + time popover under the same button.
  */
-export function SnoozeMenu({ onSnooze, disabled, children, pickOpen, onPickOpenChange, align = 'end', className }: SnoozeMenuProps) {
+export function SnoozeMenu({
+  onSnooze,
+  disabled,
+  children,
+  pickOpen,
+  onPickOpenChange,
+  menuOpen: menuOpenProp,
+  onMenuOpenChange,
+  align = 'end',
+  className,
+}: SnoozeMenuProps) {
   const [innerPick, setInnerPick] = useState(false)
   const picking = pickOpen ?? innerPick
   const setPicking = (open: boolean) => {
     setInnerPick(open)
     onPickOpenChange?.(open)
   }
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [innerMenu, setInnerMenu] = useState(false)
+  const menuOpen = menuOpenProp ?? innerMenu
+  const setMenuOpen = (open: boolean) => {
+    setInnerMenu(open)
+    onMenuOpenChange?.(open)
+  }
   const wantPick = useRef(false)
 
   return (
