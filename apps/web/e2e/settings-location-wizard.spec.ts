@@ -313,9 +313,9 @@ test.describe('Settings ▸ Locations & warehouses ▸ setup wizard', () => {
   test('is a full-screen sheet on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     const dialog = await openWizard(page)
-    const box = await dialog.boundingBox()
-    expect(box?.width).toBeGreaterThanOrEqual(374)
-    expect(box?.height).toBeGreaterThanOrEqual(811)
+    // The dialog opens with a short zoom-in; wait for it to settle before measuring.
+    await expect.poll(async () => (await dialog.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(374)
+    await expect.poll(async () => (await dialog.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(811)
     await expect(dialog.getByLabel('Name', { exact: true })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toBeVisible()
   })
