@@ -4,6 +4,7 @@ import { useUi } from '@/app/stores/ui'
 import { applyTheme, useShownTheme } from '@/app/use-theme'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { ReminderScheduler } from './ReminderScheduler'
 import { Sidebar } from './Sidebar'
 import { TabStrip } from './TabStrip'
 import { describePath } from './use-active-page'
@@ -35,6 +36,7 @@ export function AppShell() {
           <TabStrip />
           <Outlet />
         </main>
+        <ReminderScheduler />
         {/* Bottom-centre: toasts must never cover the drawer's action buttons (right side). */}
         <Toaster position="bottom-center" />
       </div>

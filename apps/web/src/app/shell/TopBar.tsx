@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Bell, ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { findModule } from '@/app/nav'
 import type { SettingsModuleId } from '@/components/settings/registry'
+import { BellInbox } from './BellInbox'
 import { PageSearch } from './PageSearch'
 import { useActivePage } from './use-active-page'
 
@@ -99,14 +100,7 @@ export function TopBar({ pageLabel, crumb, settingsModule, count, countTitle, ne
       <div className="flex-1" />
       {children}
       <PageSearch />
-      <button
-        type="button"
-        title="Notifications"
-        aria-label="Notifications"
-        className="hover-lift flex size-8 items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground hover:bg-tint-16 hover:text-foreground"
-      >
-        <Bell className="size-[17px]" strokeWidth={1.9} />
-      </button>
+      <BellInbox />
       {newLabel && (
         <>
           <div className="mx-[3px] h-[22px] w-px bg-border" />
