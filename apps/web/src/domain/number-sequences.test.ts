@@ -277,7 +277,7 @@ describe('number sequences commands', () => {
 
   it('saves valid series, switches default, and refuses deleting issued series', async () => {
     const initial = await api.numberSequences.list()
-    expect(initial).toHaveLength(8)
+    expect(initial).toHaveLength(9)
 
     // Refuses deleting an issued series
     await expect(deleteNumberSequence('SEQ00001')).rejects.toThrow(CommandError)
@@ -317,7 +317,7 @@ describe('number sequences commands', () => {
 
     // Refuses setting an inactive series as default
     const inactive = await saveNumberSequence({
-      id: 'SEQ00010',
+      id: 'SEQ00011',
       docType: 'purchase-order',
       module: 'purchasing',
       name: 'Dormant PO',
@@ -346,7 +346,7 @@ describe('number sequences commands', () => {
 
     // Add a second PO series, set it default, and create + duplicate POs
     const kpo = await saveNumberSequence({
-      id: 'SEQ00009',
+      id: 'SEQ00010',
       docType: 'purchase-order',
       module: 'purchasing',
       name: 'Kanalora PO',

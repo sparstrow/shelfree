@@ -13,7 +13,7 @@ Settings has four **areas**, by who a setting is for:
 
 | Area | Kind | What it holds | Who can edit |
 |---|---|---|---|
-| **Workspace** | `workspace` | Company-wide: business profile, GST registrations, plan, modules, regional format, team & roles, terminology, navigation, states | Owner and admin |
+| **Workspace** | `workspace` | Company-wide: business profile, GST registrations, plan, modules, regional format, reminders, team & roles, terminology, navigation, states | Owner and admin |
 | **Module** (Purchasing, Sales, Warehouse, Production, Finance, People) | `module` | Everything that configures one module, plus that module's slice of the shared lists | Owner, admin, or a user with the **Manage settings** right for that module |
 | **Shared lists** | `shared` | The whole cross-module lists (number sequences, statuses, custom fields, payment terms, tax codes), all modules in one grid | Owner and admin |
 | **Personal** | `personal` | The signed-in user's own preferences | The user |
@@ -43,6 +43,7 @@ the new app yet" inside the frame, with a link to a ported section.
 | Workspace | `/settings/ws-plan` Plan & billing | custom | yes (run 2.5b, `docs/plan-billing/`) |
 | Workspace | `/settings/ws-modules` Modules & capabilities | custom | yes (run 2.5b, `docs/modules-capabilities/`) |
 | Workspace | `/settings/ws-regional` Regional & format | form | yes (run 2.5a) |
+| Workspace | `/settings/ws-reminders` Reminders | form | yes (`ws-reminders`, `docs/reminders/`) |
 | Workspace | `/settings/ws-team` Team & roles | list | yes (run 2.5b, `docs/team-roles/`) |
 | Workspace | `/settings/terminology` Terminology | list | yes (run 2.5a) |
 | Workspace | `/settings/cfg-nav` Navigation | custom | yes (run 2.5b, `docs/navigation/`) |

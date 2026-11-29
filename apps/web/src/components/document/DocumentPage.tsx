@@ -5,14 +5,28 @@
  * not-found states. A document supplies its sections and footer buttons.
  */
 import { useNavigate } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { TopBar } from '@/app/shell/TopBar'
+import { ReminderDialog } from '@/components/reminders/ReminderDialog'
+import { RemindersPanel } from '@/components/reminders/RemindersPanel'
+import { useAddReminderKey } from '@/components/reminders/use-add-reminder-key'
+import { useRemindersOn } from '@/components/reminders/use-reminders-on'
 import { DocumentHeader, type DocumentHeaderProps, DocumentSkeleton, Notice } from './parts'
 
 export type DocumentState =
   | { kind: 'ready' }
   | { kind: 'loading' }
   | { kind: 'error'; message: string; retry?: () => void }
+
+/** The record a document's Reminders card is about. */
+export interface DocumentReminders {
+  /** Registry key of the document type in `domain/reminder-targets.ts` (`purchaseOrder`, `bom` …). */
+  entityType: string
+  /** The saved document's own number. Leave empty for a new, unsaved document: the card and `Shift + R` stay off. */
+  entityNo?: string | null
+  /** What to call the document in the dialog (a vendor name, an item description …). */
+  entityLabel?: string
+}
 
 export interface DocumentPageProps {
   /** Breadcrumb name, e.g. "Purchase Order". */
@@ -25,6 +39,14 @@ export interface DocumentPageProps {
   footerStart?: ReactNode
   /** Right side of the footer (Discard / Save / Issue…). Omit for no footer. */
   footerEnd?: ReactNode
+  /**
+   * Opt in to reminders on this document: a Reminders card as the LAST card of the body — after the document's
+   * own sections, below the notes / totals row every editor ends with — and `Shift + R` to add one. Placing it
+   * in the template (not beside each editor's notes) keeps the layout the same across purchase orders, receipts,
+   * BOMs and assembly orders, whose notes sit in different grids. Off unless passed, while the document has no
+   * number yet, and when the Reminders module is switched off.
+   */
+  reminders?: DocumentReminders
   /** The document's sections. */
   children?: ReactNode
 }
@@ -36,10 +58,15 @@ export function DocumentPage({
   state = { kind: 'ready' },
   footerStart,
   footerEnd,
+  reminders,
   children,
 }: DocumentPageProps) {
   const navigate = useNavigate()
   const ready = state.kind === 'ready'
+  const remindersOn = useRemindersOn()
+  const remEntityNo = remindersOn && ready ? reminders?.entityNo : undefined
+  const [reminderOpen, setReminderOpen] = useState(false)
+  useAddReminderKey(() => setReminderOpen(true), !!remEntityNo)
   return (
     <>
       <TopBar pageLabel={pageLabel} />
@@ -61,6 +88,16 @@ export function DocumentPage({
             </Notice>
           )}
           {ready && children}
+          {ready && reminders && remEntityNo && (
+            <DocumentCard className="px-4 py-[14px]">
+              <RemindersPanel
+                key={`${reminders.entityType}:${remEntityNo}`}
+                entityType={reminders.entityType}
+                entityNo={remEntityNo}
+                entityLabel={reminders.entityLabel}
+              />
+            </DocumentCard>
+          )}
         </div>
         {ready && (footerStart || footerEnd) && (
           <div className="flex flex-none items-center justify-between gap-3 border-t border-border bg-panel px-5 py-3">
@@ -69,6 +106,13 @@ export function DocumentPage({
           </div>
         )}
       </section>
+      {reminders && remEntityNo && (
+        <ReminderDialog
+          open={reminderOpen}
+          onOpenChange={setReminderOpen}
+          target={{ entityType: reminders.entityType, entityNo: remEntityNo, label: reminders.entityLabel }}
+        />
+      )}
     </>
   )
 }

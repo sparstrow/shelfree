@@ -14,6 +14,8 @@ the fact to suit themselves. Instead, a note that turns out to be wrong is
 **marked invalid**, once, with a short permanent reason; the original text
 stays on the record, struck through, with who invalidated it and why.
 
+[Reminders](../reminders/README.md) are the dated, actionable counterpart to notes; both live in a global collection keyed by record type + number (`entityType` + `entityNo`).
+
 Replaces two older patterns: the single free-text `notes` textarea on the PO /
 receipt / BOM / assembly-order documents, and the delete-able note list on the
 Customer profile.

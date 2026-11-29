@@ -1,11 +1,13 @@
 /**
  * Data-grid model: what a dataset is, and the pure row pipeline
- * (search → filter → sort → page → aggregate). No React in this file.
+ * (search → filter → sort → page → aggregate). No React code in this file (one `ReactNode` type).
  *
  * Mirrors the prototype's generic grid so every list page behaves the same:
  * a dataset declares its columns plus how to read a raw (sortable/filterable)
  * value and a display text for each cell.
  */
+
+import type { ReactNode } from 'react'
 
 import type { AggKind } from '@/domain/grid-layout'
 
@@ -35,6 +37,12 @@ export interface GridColumn {
   hideable?: boolean
   /** Opt in to editing this column's cells right in the grid (see `CellEdit`). */
   edit?: CellEdit
+  /**
+   * Opt in to drawing the cell yourself (a link, an icon, a tone) instead of the plain text / pill. `text` is
+   * what `dataset.text` returned (still what search, sorting and exports use). Row-typed like `CellEdit`:
+   * columns are not generic, so a page writes it against its own row type.
+   */
+  render?: (row: never, text: string) => ReactNode
 }
 
 /**

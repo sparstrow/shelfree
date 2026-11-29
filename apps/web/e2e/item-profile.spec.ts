@@ -11,7 +11,7 @@ test.describe('Item profile', () => {
     ).toBeVisible()
   })
 
-  test('opens on Overview with header pills, 6 prototype tabs, KPIs and Overview facts', async ({ page }) => {
+  test('opens on Overview with header pills, 6 prototype tabs plus Reminders, KPIs and Overview facts', async ({ page }) => {
     const header = page.locator('section[data-screen-label="Item"] > div').first()
     await expect(header.getByText('ASH-PWH-18', { exact: true })).toBeVisible()
     await expect(header.getByText('Healthy', { exact: true })).toBeVisible()
@@ -24,6 +24,7 @@ test.describe('Item profile', () => {
       'Bill of materials',
       'Units of measure',
       'Notes',
+      /^Reminders/, // the opt-in tab the Reminders feature appends; ASH-PWH-18 has one open reminder
     ])
     await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 

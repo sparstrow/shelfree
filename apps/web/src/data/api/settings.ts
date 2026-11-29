@@ -19,6 +19,7 @@ import { CUSTOMER_PRICING_MODES, DEFAULT_SALES_PRICING_SETTINGS } from '@/domain
 import { DEFAULT_FAVORITES_CONFIG, FAVORITES_CAP_MAX, FAVORITES_CAP_MIN, VIEW_SHARE_ROLES } from '@/domain/favorites'
 import { DEFAULT_CAPABILITIES, DEFAULT_MODULES, normalizeModules } from '@/domain/modules-capabilities'
 import { DEFAULT_NAVIGATION_SETTINGS } from '@/domain/navigation-settings'
+import { ASSIGN_OTHERS_OPTIONS, REMINDER_SETTINGS_DEFAULTS, SNOOZE_PRESETS } from '@/domain/reminders'
 
 // Run 2.4 block (Sales pricing, Assembly & production) — kept apart from the other sections.
 /** Who may have their own customer price, and what a sales line does without one. */
@@ -74,6 +75,16 @@ export const favoritesConfigSchema = z.object({
 })
 export type FavoritesConfigBlock = z.infer<typeof favoritesConfigSchema>
 
+/** Workspace ▸ Reminders: email on / off, the default time, which snooze presets show, who may assign to others. */
+export const remindersSchema = z.object({
+  emailEnabled: z.boolean(),
+  /** `HH:MM`. */
+  defaultTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  snoozePresets: z.array(z.enum(SNOOZE_PRESETS)).min(1),
+  assignOthers: z.enum(ASSIGN_OTHERS_OPTIONS),
+})
+export type RemindersConfig = z.infer<typeof remindersSchema>
+
 export const settingsSchema = z.object({
   purchasing: z.object({
     /** Lock PO unit cost to the vendor's price list (Settings ▸ Purchase prices). */
@@ -114,6 +125,8 @@ export const settingsSchema = z.object({
   capabilities: capabilitiesSchema,
   navigation: navigationSchema,
   favoritesConfig: favoritesConfigSchema,
+  // Reminders block — Settings ▸ Workspace ▸ Reminders.
+  reminders: remindersSchema,
 })
 export type Settings = z.infer<typeof settingsSchema>
 
@@ -128,6 +141,7 @@ export const DEFAULT_SETTINGS: Settings = {
   capabilities: { ...DEFAULT_CAPABILITIES },
   navigation: { ...DEFAULT_NAVIGATION_SETTINGS },
   favoritesConfig: { ...DEFAULT_FAVORITES_CONFIG },
+  reminders: { ...REMINDER_SETTINGS_DEFAULTS, snoozePresets: [...REMINDER_SETTINGS_DEFAULTS.snoozePresets] },
 }
 
 const KEY = 'shelfree.v2.settings'
@@ -160,6 +174,7 @@ function read(): Settings {
         capabilities: { ...DEFAULT_SETTINGS.capabilities, ...stored.capabilities },
         navigation: { ...DEFAULT_SETTINGS.navigation, ...stored.navigation },
         favoritesConfig: { ...DEFAULT_SETTINGS.favoritesConfig, ...stored.favoritesConfig },
+        reminders: { ...DEFAULT_SETTINGS.reminders, ...stored.reminders },
       })
     }
   } catch {
@@ -212,5 +227,8 @@ export const settingsApi = {
     settingsApi.update({ ...read(), navigation: navigationSchema.parse(next) }),
   updateFavoritesConfig: (next: FavoritesConfigBlock): Promise<Settings> =>
     settingsApi.update({ ...read(), favoritesConfig: favoritesConfigSchema.parse(next) }),
+  /** Workspace ▸ Reminders. Backend: `PATCH /workspace/reminders`, owner / admin only. */
+  updateReminders: (next: RemindersConfig): Promise<Settings> =>
+    settingsApi.update({ ...read(), reminders: remindersSchema.parse(next) }),
   updateTax: (next: Settings['tax']): Promise<Settings> => settingsApi.update({ ...read(), tax: next }),
 }

@@ -22,7 +22,7 @@ their own wording when nothing is overridden. Renames change labels only, never 
 `settings.terms: Record<string, string>` in the workspace settings document (`shelfree.v2.settings`). Keys:
 `module.<id>` (home, finance, sales, purchasing, warehouse, production, people), `object.departments.label`,
 `object.favorites.label`, `field.<name>.label`, and for records the pair `object.<name>.singular` + `.plural` (item, customer,
-vendor, po, location, bom, assemblyOrder, component, view). Only keys with text are stored; unknown keys are dropped on read
+vendor, po, location, bom, assemblyOrder, component, view, reminder). Only keys with text are stored; unknown keys are dropped on read
 (`knownTermKeys`). `domain/terminology.ts` holds the groups (`TERM_GROUPS`), `termGet`, `termRows`, `termPatch` (stores only
 what differs from the original, tidied), `termResetPatch`, `applyTermPatch`, `validateTermRow` (≤ 40 characters, no `<` `>`).
 

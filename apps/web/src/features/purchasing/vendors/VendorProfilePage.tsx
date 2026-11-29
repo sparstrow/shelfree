@@ -103,6 +103,7 @@ export function VendorProfilePage({ no }: { no: string }) {
       backTo={BACK_TO}
       backLabel="Back to vendors"
       recordNo={no}
+      reminders={{ entityType: 'vendor' }}
       state={state}
       record={record}
       notFoundText={`Vendor ${no} was not found. It may have been deleted.`}

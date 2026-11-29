@@ -7,10 +7,11 @@ sidebar, Departments page, page search and its Settings area. Capabilities are t
 Tiers are parked (CLAUDE.md "CURRENT WORKING MODE"): nothing is locked by plan, there are no upgrade prompts.
 
 ## Screens & states
-- `/settings/ws-modules` — `SettingsSection` (label | switch rows) with two groups: **Modules** (8 rows) and
+- `/settings/ws-modules` — `SettingsSection` (label | switch rows) with two groups: **Modules** (9 rows, including **Reminders**) and
   **Capabilities** (12 rows). Save / Discard bar, unsaved-changes guard, Ctrl+S / Esc. Loading skeleton, error with
   "Try again". View-only for non-admins is not reachable (the Workspace area is owner / admin only).
 - **Home** and **Warehouse** are always on: shown as locked text, no switch.
+- **Reminders** (`modules.reminders`, on by default): switching it off hides the Reminders sidebar module and page, record Reminders panels and tabs, the top-bar bell inbox (falls back to a plain inert bell), and *Add reminder…* context-menu / shortcut actions; existing reminder data stays intact and returns when switched back on (`docs/reminders/README.md`).
 - A module that is off shows "Off — its pages and settings are hidden from everyone." (state, not help).
 - Quiet help for the page, both groups and every row (`features/settings/modules/help.ts`, prototype `q.mod.*`
   without the plan wording). A capability no screen reads yet carries the note "No screen reads this switch yet".

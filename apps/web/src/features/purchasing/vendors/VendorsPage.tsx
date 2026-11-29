@@ -118,6 +118,7 @@ export function VendorsPage() {
   return (
     <ListPage
       dataset={dataset}
+      reminders={{ entityType: 'vendor', label: (v) => v.name }}
       rows={vendors.data}
       isLoading={vendors.isPending}
       error={vendors.error}

@@ -1,8 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { type ReminderDeleteChoice, useReminderDeleteGuard } from '@/components/reminders/use-reminder-delete'
+import { useRemindersOn } from '@/components/reminders/use-reminders-on'
 import { RecordPage, type RecordPageState, type RecordTab } from '@/components/record-page/RecordPage'
 import { useList, useRemove } from '@/data/queries'
 import type { Item } from '@/data/schemas'
@@ -55,6 +57,10 @@ export function ItemProfilePage({ no }: { no: string }) {
   const removeItem = useRemove('items')
 
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Reminders: an item with open reminders asks what to do with them before the usual confirm.
+  const remindersOn = useRemindersOn()
+  const reminderGuard = useReminderDeleteGuard()
+  const deleteChoice = useRef<ReminderDeleteChoice | null>(null)
 
   const queries = [items, warehouses, vendors, purchaseOrders, purchaseReceipts, boms, assemblyOrders]
   const today = todayLocal()
@@ -112,11 +118,26 @@ export function ItemProfilePage({ no }: { no: string }) {
   const openAo = (aoNo: string) => void navigate({ to: '/production/assembly-orders/$no', params: { no: aoNo } })
   const openItem = (itemNo: string) => void navigate({ to: '/warehouse/items/$no', params: { no: itemNo } })
 
+  const requestDelete = async () => {
+    if (!record || deleteBlockedReason) return
+    if (!remindersOn) {
+      setConfirmDelete(true)
+      return
+    }
+    const answer = await reminderGuard.ask({ entityType: 'item', nos: [record.no] })
+    if (!answer.proceed) return
+    deleteChoice.current = answer.choice
+    setConfirmDelete(true)
+  }
+
   const handleConfirmDelete = () => {
     if (!record || deleteBlockedReason) return
     void removeItem.mutateAsync(record.no).then(
-      () => {
+      async () => {
         setConfirmDelete(false)
+        // The item is gone: orphan or remove its reminders (this page offers no Undo, so nothing to restore).
+        if (remindersOn) await reminderGuard.apply({ entityType: 'item', nos: [record.no] }, deleteChoice.current)
+        deleteChoice.current = null
         toast('Item deleted', { description: `${record.no} · ${record.desc}` })
         void navigate({ to: BACK_TO })
       },
@@ -135,6 +156,7 @@ export function ItemProfilePage({ no }: { no: string }) {
         backTo={BACK_TO}
         backLabel="Back to items"
         recordNo={no}
+        reminders={{ entityType: 'item' }}
         state={state}
         record={record}
         notFoundText={`Item ${no} was not found. It may have been deleted.`}
@@ -150,7 +172,7 @@ export function ItemProfilePage({ no }: { no: string }) {
         actions={
           <button
             type="button"
-            onClick={() => setConfirmDelete(true)}
+            onClick={() => void requestDelete()}
             disabled={!!deleteBlockedReason || removeItem.isPending}
             title={deleteBlockedReason ?? 'Delete item'}
             aria-label="Delete item"
@@ -253,6 +275,7 @@ export function ItemProfilePage({ no }: { no: string }) {
         }}
       </RecordPage>
 
+      {remindersOn && reminderGuard.dialog}
       {record && (
         <ConfirmDialog
           open={confirmDelete}

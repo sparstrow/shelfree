@@ -180,6 +180,38 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
   not to the linked Employee (`empId`), whose phone / title stay as they were. *Fix by:* backend (single person record
   behind user and employee; avatar upload).
 
+### Reminders (run R1)
+
+- **G-042 · Reminder times use the browser's clock, not the workspace time zone** — due, snooze and fired times are
+  wall-clock strings (`YYYY-MM-DDTHH:mm`) and "now" comes from `toLocalStamp(new Date())`, so they follow the browser's
+  zone while Regional & format shows `settings.regional.timezone` (see G-029). Fine for one shop in one zone. *Fix by:* the
+  G-029 task (one provider for the workspace zone), and on the backend store UTC + render in the workspace zone.
+- **G-043 · The generic `useList('reminders')` returns every reminder** — the collection is registered like the others, so a
+  screen that reads it directly bypasses the owner / assignee visibility and notes redaction in `data/api/reminders.ts`.
+  Screens must use `useReminders` / `useRecordReminders` / `useDueReminders`. *Fix by:* backend (the endpoint filters by
+  session); until then, review any `useList('reminders')` in a PR.
+
+### Reminders (run R4)
+
+- **G-044 · Employees keeps its own bulk delete, outside the List template** — `EmployeesPage` runs its own bulk-delete
+  confirm (it skips employees other records reference), so it asks the open-reminders question itself with
+  `useReminderDeleteGuard` instead of getting it from `ListPage`'s `bulkDelete`. Single delete is the template's.
+  *Fix by:* give `ListPage.bulkDelete` a skip-reason hook (`canDelete` already returns reasons) and move Employees onto it.
+- **G-045 · The Vendor profile's tab strip is wider than a 1440 px screen** — Reminders is the 11th tab, so it sits past the
+  right edge and the strip scrolls sideways (the open tab is scrolled into view, so `?tab=reminders` works; the badge is
+  not visible until you scroll). *Fix by:* a tab overflow menu in `RecordPage`, or merging Documents / Notes tabs.
+- **G-046 · Deleting an item from its profile has no Undo, so *Delete with item* is final** — the Item profile's delete has
+  always been permanent ("This cannot be undone") and is the only record page that deletes; the list's Delete has Undo and
+  restores reminders too. *Fix by:* give the Item profile the same toast Undo as the list (one `useCollectionDelete`).
+- **G-047 · Preview drawers don't show a record's reminders** — only the editable drawers (Contacts, Employees) carry the
+  Reminders card; the read-only preview drawer of purchase orders, vendors, customers, items, BOMs and assembly orders
+  does not (their rows have *Add reminder…* and `Shift + R`, and the full pages show the panel). *Fix by:* give
+  `RecordDrawer` the same optional `reminders` card if the list preview should show it.
+- **G-048 · The delete question counts everyone's open reminders** — whoever deletes a record decides for reminders that
+  belong to other people (only the count and record numbers are read, never notes). The prototype has no per-person
+  permission on the delete, as for the rest of the app. *Fix by:* backend (the delete endpoint takes
+  `reminders: 'keep' | 'delete'`, enforces who may choose, and writes one audit event per reminder).
+
 ## Closed
 
 - **G-017 · Locations didn't read GST registrations** (closed 2026-11-25, run 2.5a) — `validateLocation` refuses *Active* (and moving an

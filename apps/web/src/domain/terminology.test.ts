@@ -31,6 +31,7 @@ describe('termRows', () => {
   it('lists every group, hides field renames until their capability is on', () => {
     const rows = termRows({})
     expect(rows.find((r) => r.id === 'object.location')).toMatchObject({ pair: true, singular: 'Location', plural: 'Locations', renamed: false })
+    expect(rows.find((r) => r.id === 'object.reminder')).toMatchObject({ pair: true, singular: 'Reminder', plural: 'Reminders', renamed: false })
     expect(rows.find((r) => r.id === 'module.finance')).toMatchObject({ pair: false, singular: 'Finance' })
     expect(rows.some((r) => r.id === 'field.customerPrice.label')).toBe(false)
     expect(termRows({}, ['customerPricing']).some((r) => r.id === 'field.customerPrice.label')).toBe(true)
@@ -78,9 +79,11 @@ describe('validateTermRow', () => {
 })
 
 describe('knownTermKeys', () => {
-  it('contains the location pair', () => {
+  it('contains the location and reminder pairs', () => {
     const keys = knownTermKeys()
     expect(keys.has('object.location.singular')).toBe(true)
     expect(keys.has('object.location.plural')).toBe(true)
+    expect(keys.has('object.reminder.singular')).toBe(true)
+    expect(keys.has('object.reminder.plural')).toBe(true)
   })
 })

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type Settings, settingsApi } from '@/data/api/settings'
+import { type RemindersConfig, type Settings, settingsApi } from '@/data/api/settings'
+import { REMINDER_SETTINGS_DEFAULTS, type ReminderSettings } from '@/domain/reminders'
 
 const KEY = ['settings'] as const
 
@@ -21,6 +22,20 @@ export function useUpdateTaxSettings() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (next: Settings['tax']) => settingsApi.updateTax(next),
+    onSuccess: (data) => client.setQueryData(KEY, data),
+  })
+}
+
+/** Workspace ▸ Reminders in force (the defaults until the workspace settings load). */
+export function useReminderSettings(): ReminderSettings {
+  return useSettings().data?.reminders ?? REMINDER_SETTINGS_DEFAULTS
+}
+
+/** Save the `reminders` block only, on top of the latest stored settings. */
+export function useUpdateReminderSettings() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (next: RemindersConfig) => settingsApi.updateReminders(next),
     onSuccess: (data) => client.setQueryData(KEY, data),
   })
 }

@@ -157,6 +157,7 @@ export function ItemsPage() {
   return (
     <ListPage
       dataset={dataset}
+      reminders={{ entityType: 'item', label: (i) => i.desc }}
       rows={items.data}
       isLoading={items.isPending}
       error={items.error}

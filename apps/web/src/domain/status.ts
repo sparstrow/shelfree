@@ -41,6 +41,8 @@ const TONES: Record<string, Tone> = {
   Contractor: 'info',
   Valid: 'ok',
   Invalid: 'bad',
+  Done: 'ok',
+  Snoozed: 'warn',
 }
 
 export function statusTone(label: string): Tone {

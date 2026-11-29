@@ -672,6 +672,7 @@ export const NUMBER_SEQUENCE_DOC_TYPES = [
   'bom',
   'assembly-order',
   'employee',
+  'reminder',
 ] as const
 export const numberSequenceDocTypeSchema = z.enum(NUMBER_SEQUENCE_DOC_TYPES)
 export type NumberSequenceDocType = z.infer<typeof numberSequenceDocTypeSchema>
@@ -888,3 +889,5 @@ export const roleDefSchema = z.object({
   updatedAt: isoDateTime.optional(),
 })
 export type RoleDef = z.infer<typeof roleDefSchema>
+
+export * from './reminder'

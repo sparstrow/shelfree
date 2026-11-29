@@ -86,6 +86,7 @@ export function PurchaseReceiptsPage() {
     <>
       <ListPage
         dataset={dataset}
+        reminders={{ entityType: 'purchaseReceipt' }}
         rows={receipts.data}
         isLoading={receipts.isPending}
         error={receipts.error}

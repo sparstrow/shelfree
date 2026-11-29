@@ -278,6 +278,7 @@ export function ContactsPage() {
   return (
     <ListPage
       dataset={dataset}
+      reminders={{ entityType: 'contact', label: (c) => c.name }}
       rows={contacts.data}
       isLoading={contacts.isPending}
       error={contacts.error}

@@ -90,6 +90,7 @@ export const TERM_GROUPS: readonly TermGroupDef[] = [
       { base: 'object.assemblyOrder', label: 'Assembly order', plural: 'Assembly orders' },
       { base: 'object.component', label: 'Component', plural: 'Components' },
       { base: 'object.view', label: 'View', plural: 'Views' },
+      { base: 'object.reminder', label: 'Reminder', plural: 'Reminders' },
     ],
   },
   {

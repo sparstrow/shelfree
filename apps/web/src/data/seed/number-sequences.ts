@@ -1,5 +1,6 @@
 import type { NumberSequence, NumberSequenceDocType } from '@/data/schemas'
 import { moduleOfDocType } from '@/domain/number-sequences'
+import { seedReminders } from './reminders'
 import {
   seedAssemblyOrders,
   seedBOMs,
@@ -61,6 +62,7 @@ const SEQUENCE_DEFS: readonly SeedSequenceDef[] = [
   { docType: 'bom', name: 'Bills of materials', prefix: 'BOM', rows: seedBOMs, field: 'no' },
   { docType: 'assembly-order', name: 'Assembly orders', prefix: 'AO', rows: seedAssemblyOrders, field: 'no' },
   { docType: 'employee', name: 'Employees', prefix: 'EMP', rows: seedEmployees, field: 'id' },
+  { docType: 'reminder', name: 'Reminders', prefix: 'REM', rows: seedReminders, field: 'no' },
 ]
 
 /**

@@ -16,7 +16,7 @@ test.describe('Vendor profile', () => {
     await expect(header.getByText('V00001', { exact: true })).toBeVisible()
     await expect(header.getByText('Active', { exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('tablist', { name: 'Vendor sections' }).getByRole('tab')).toHaveCount(10)
+    await expect(page.getByRole('tablist', { name: 'Vendor sections' }).getByRole('tab')).toHaveCount(11) // ten prototype tabs plus the Reminders tab
     await expect(page.getByRole('region', { name: 'Details' })).toContainText('Ceramic Manufacturing')
     await expect(page.getByRole('region', { name: 'Tax' })).toContainText('Registered — regular')
     // Subcontractor vendors show the badge.

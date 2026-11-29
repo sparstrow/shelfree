@@ -331,6 +331,7 @@ function Editor({
     <DocumentPage
       pageLabel="Purchase Receipt"
       backTo={BACK_TO}
+      reminders={{ entityType: 'purchaseReceipt', entityNo: isNew ? undefined : draft.no, entityLabel: vendorName }}
       header={{
         title: posted ? 'Purchase receipt' : isNew ? 'New purchase receipt' : 'Edit purchase receipt',
         no: displayNo,

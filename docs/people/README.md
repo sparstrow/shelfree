@@ -142,4 +142,5 @@ Stored under `shelfree.v2.users` and `shelfree.v2.employees` via the versioned q
 - The module-permission editor is the shared `features/people/users/PermissionsEditor.tsx` (used by the Users drawer and
   by Team & roles), so both show the same rows.
 - **Manage roles** (top bar) opens `/settings/ws-team` — now ported; see [`docs/team-roles/README.md`](../team-roles/README.md).
+- **Reminders (2026-11-28):** People ▸ Employees opts in via `entityType: 'employee'` (keyed by employee `id`) — the Employees drawer shows a **Reminders** card in view mode, the list adds right-click *Add reminder…* and `Shift+R`, and deleting an unreferenced employee with open reminders first asks *Keep reminder(s)* vs *Delete with employee* (backend `DELETE /employees/:id` accepts `reminders: 'keep' | 'delete'` in one transaction; see [`../reminders/README.md`](../reminders/README.md)).
 - **Backend:** `users.role` references the `roles` table; role defaults copy into the user's stored matrix at assignment.

@@ -312,6 +312,7 @@ export function PurchaseOrdersPage() {
   return (
     <ListPage
       dataset={dataset}
+      reminders={{ entityType: 'purchaseOrder' }}
       rows={orders.data}
       isLoading={orders.isPending}
       error={orders.error}
