@@ -222,6 +222,11 @@ export interface ListPageProps<T> {
    * defines, like the built-in roles in Settings ▸ Team & roles.
    */
   noCreate?: boolean
+  /**
+   * Take over "New" from the drawer: the New button, the `N` key and `startNew()` without a draft call this instead
+   * (e.g. a setup wizard, as on Settings ▸ Locations & warehouses). Needs `editor`; the drawer still edits existing rows.
+   */
+  onNew?: () => void
   /** Reminders on the rows: row menu *Add reminder…*, `Shift + R`, the open-reminders question when deleting. Off by default. */
   reminders?: ListReminders<T>
 
@@ -293,6 +298,7 @@ export function ListPage<T>({
   preview,
   editor,
   noCreate = false,
+  onNew,
   reminders,
   initialActiveId = null,
   initialDraft,
@@ -508,6 +514,10 @@ export function ListPage<T>({
   // ── editor (reference lists) ────────────────────────────────────────────────
   const startNew = (draft?: T) => {
     if (readOnly || !editor || noCreate) return
+    if (onNew && draft === undefined) {
+      onNew()
+      return
+    }
     setActiveId(null)
     setEditing({ mode: 'new', draft: draft ?? editor.blank(rows ?? []), orig: null, errors: {}, formError: '' })
   }
