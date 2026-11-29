@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import { type KeyboardEvent, useCallback, useMemo, useState } from 'react'
 import { fieldBoxClass } from '@/components/record-fields/model'
-import type { CollectionName } from '@/data/api'
-import { listOptions, useList } from '@/data/queries'
+import { type OpenCollection, listOptions, useList } from '@/data/queries'
 import { useEnabledModules } from '@/data/queries/workspace-config'
 import { type ReminderTarget, recordCode, targetFor, targetsForModules } from '@/domain/reminder-targets'
 import { cn } from '@/lib/utils'
@@ -80,7 +79,7 @@ export function RecordLookup({
   const target = targetFor(type)
 
   const vendors = useList('vendors')
-  const rows = useQuery({ ...listOptions((target?.collection ?? 'vendors') as CollectionName), enabled: !!target })
+  const rows = useQuery({ ...listOptions((target?.collection ?? 'vendors') as OpenCollection), enabled: !!target })
   const vendorName = useCallback((no: string) => (vendors.data ?? []).find((v) => v.no === no)?.name, [vendors.data])
   const options = useMemo(() => toOptions(target, rows.data ?? [], vendorName), [target, rows.data, vendorName])
 

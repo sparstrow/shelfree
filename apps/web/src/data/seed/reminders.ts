@@ -15,7 +15,8 @@
  *  - REM00010  mine, repeats monthly with an end date
  */
 import type { Reminder } from '@/data/schemas'
-import { resolveSnooze, toLocalStamp } from '@/domain/reminders'
+import { resolveSnooze } from '@/domain/reminders'
+import { workspaceNow } from '@/lib/workspace-clock'
 
 const KAVITHA = 'USR00007'
 const BHUVANESWARI = 'USR00006'
@@ -24,7 +25,7 @@ const DEEPA = 'USR00004'
 
 /** The seed for a given moment (default: now). */
 export function seedReminders(now: Date = new Date()): Reminder[] {
-  const nowStamp = toLocalStamp(now)
+  const nowStamp = workspaceNow(now)
   /** `days` from today at `time` (`HH:MM`), as `YYYY-MM-DDTHH:mm`. */
   const at = (days: number, time: string): string => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)

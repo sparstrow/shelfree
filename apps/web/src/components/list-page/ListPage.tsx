@@ -781,6 +781,7 @@ export function ListPage<T>({
     drawer = (
       <RecordDrawer
         {...preview(active)}
+        reminders={remCfg ? { entityType: remCfg.entityType, entityNo: reminderNo(active), entityLabel: remCfg.label?.(active) } : undefined}
         onClose={() => setActiveId(null)}
         footer={
           hasFooter ? (

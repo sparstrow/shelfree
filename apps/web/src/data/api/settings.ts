@@ -14,6 +14,7 @@ import {
 } from '@/domain/tax-settings'
 import { DEFAULT_PRODUCTION_SETTINGS } from '@/domain/assembly-order'
 import { REGIONAL_DEFAULTS, type RegionalSettings, normalizeRegional } from '@/domain/regional'
+import { setWorkspaceZone } from '@/lib/workspace-clock'
 import { type TermMap, applyTermPatch, knownTermKeys } from '@/domain/terminology'
 import { CUSTOMER_PRICING_MODES, DEFAULT_SALES_PRICING_SETTINGS } from '@/domain/sales-prices'
 import { DEFAULT_FAVORITES_CONFIG, FAVORITES_CAP_MAX, FAVORITES_CAP_MIN, VIEW_SHARE_ROLES } from '@/domain/favorites'
@@ -184,9 +185,14 @@ function read(): Settings {
 }
 
 export const settingsApi = {
-  get: (): Promise<Settings> => Promise.resolve(read()),
+  get: (): Promise<Settings> => {
+    const settings = read()
+    setWorkspaceZone(settings.regional.timezone)
+    return Promise.resolve(settings)
+  },
   update: (next: Settings): Promise<Settings> => {
     const parsed = settingsSchema.parse(next)
+    setWorkspaceZone(parsed.regional.timezone)
     try {
       localStorage.setItem(KEY, JSON.stringify(parsed))
     } catch {
@@ -232,3 +238,6 @@ export const settingsApi = {
     settingsApi.update({ ...read(), reminders: remindersSchema.parse(next) }),
   updateTax: (next: Settings['tax']): Promise<Settings> => settingsApi.update({ ...read(), tax: next }),
 }
+
+// The workspace clock starts in the saved zone, before any screen asks for settings.
+setWorkspaceZone(read().regional.timezone)

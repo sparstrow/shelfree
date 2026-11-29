@@ -101,7 +101,12 @@ store secrets in localStorage).
       `reminder.orphaned` and `reminder.fired` (via `reminder_deliveries`),
       with actor and record link. Cover reminder notes in GDPR/CCPA data-subject
       export and retention / erasure policy (redact notes text on erasure while
-      preserving the audit trail).
+      preserving the audit trail). Record delete (2026-11-29): the caller decides
+      only for open reminders they may change (owner / assignee, or admin /
+      owner role); everyone else's are orphaned, never removed, and each
+      reminder gets its own `reminder.deleted` / `reminder.orphaned` event.
+      The generic collection hooks can't read `reminders` (type guard), so no
+      screen bypasses the visibility rules client-side.
 - [ ] Tax code rate history — rate rows already in effect are immutable
       server-side; every rate append/remove and code activate/deactivate emits
       an audit event with old → new rate and effective date

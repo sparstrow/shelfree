@@ -21,7 +21,9 @@ import {
 } from '@/data/queries/reminders'
 import { useMe } from '@/data/queries/session'
 import { useReminderSettings, useSettings } from '@/data/queries/settings'
+import type { Reminder } from '@/data/schemas'
 import { isModuleOn } from '@/domain/modules-capabilities'
+import { deliverAt, heldLabel, quietHoursOf } from '@/domain/quiet-hours'
 import {
   LEADER_HEARTBEAT_MS,
   LEADER_PEER_TTL_MS,
@@ -36,13 +38,14 @@ import {
   SNOOZE_PRESET_LABELS,
   batchForToast,
   dueToFire,
+  effectiveDue,
   nextDueTimer,
   resolveDefaultTime,
   resolveSnooze,
-  toLocalStamp,
   wantsToast,
 } from '@/domain/reminders'
 import { useBellStore } from './bell-store'
+import { appLoadedAt, workspaceNow } from '@/lib/workspace-clock'
 import { showNextReminderToast, showReminderToast, showSummaryToast } from './reminder-toast'
 
 const CHANNEL_NAME = 'shelfree-reminders'
@@ -84,6 +87,8 @@ export function ReminderScheduler() {
 
   const remindersEnabled = isModuleOn(settingsQuery.data?.modules, 'reminders')
   const [tabId] = useState(makeTabId)
+  // Quiet hours never hold reminders that were already overdue when the app loaded (they go straight to the bell).
+  useState(appLoadedAt) // pin the session start as the shell mounts
   const [channelReady, setChannelReady] = useState(() => typeof BroadcastChannel === 'undefined')
 
   const peersRef = useRef<Map<string, number>>(new Map())
@@ -162,8 +167,11 @@ export function ReminderScheduler() {
       return
     }
 
-    const now = toLocalStamp(new Date())
-    const delay = clampTimer(nextDueTimer(state.list, state.actor.id, now))
+    const now = workspaceNow()
+    // The assignee's quiet hours (this tab's signed-in person): reminders due inside the window wait for its end.
+    const quiet = quietHoursOf(state.me)
+    const when = (r: Reminder) => deliverAt(r, quiet, appLoadedAt())
+    const delay = clampTimer(nextDueTimer(state.list, state.actor.id, now, when))
     if (delay === null) return
 
     if (delay > 0) {
@@ -174,9 +182,9 @@ export function ReminderScheduler() {
       return
     }
 
-    const fresh = dueToFire(state.list, state.actor.id, now)
+    const fresh = dueToFire(state.list, state.actor.id, now, when)
     if (fresh.length === 0) {
-      const retry = clampTimer(nextDueTimer(state.list, state.actor.id, toLocalStamp(new Date())))
+      const retry = clampTimer(nextDueTimer(state.list, state.actor.id, workspaceNow(), when))
       if (retry !== null && retry > 0) {
         timerRef.current = window.setTimeout(() => {
           timerRef.current = null
@@ -214,7 +222,7 @@ export function ReminderScheduler() {
       if (!allowToasts) return
 
       const unshown = fresh.filter((r) => !shownKeysRef.current.has(toastKey(r)))
-      const { single, summaryCount } = batchForToast(unshown, state.actor.id, now)
+      const { single, summaryCount } = batchForToast(unshown, state.actor.id, now, when)
       for (const r of unshown) {
         if (wantsToast(r)) shownKeysRef.current.add(toastKey(r))
       }
@@ -231,7 +239,7 @@ export function ReminderScheduler() {
             const cur = latestRef.current
             const snoozePreset = quickSnoozePreset(cur.reminderSettings.snoozePresets)
             const defaultTime = resolveDefaultTime(cur.me?.reminderDefaultTime, cur.reminderSettings.defaultTime)
-            const until = resolveSnooze(snoozePreset, toLocalStamp(new Date()), defaultTime)
+            const until = resolveSnooze(snoozePreset, workspaceNow(), defaultTime)
             try {
               await cur.snoozeReminder({ no: r.no, until })
             } catch (e) {
@@ -251,6 +259,7 @@ export function ReminderScheduler() {
             }
           },
           snoozeLabel: SNOOZE_PRESET_LABELS[preset],
+          heldLabel: heldLabel(effectiveDue(r), when(r)),
         })
       }
 
@@ -375,6 +384,9 @@ export function ReminderScheduler() {
     allQuery.data,
     dueQuery.data,
     meQuery.data?.reminderToasts,
+    meQuery.data?.quietHoursOn,
+    meQuery.data?.quietStart,
+    meQuery.data?.quietEnd,
     settingsQuery.data,
     remindersEnabled,
   ])

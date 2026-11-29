@@ -120,7 +120,8 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
 - **G-029 · Regional & format isn't applied to the app's display** — currency, number format, date format, time zone and week
   start are saved (`settings.regional`), but `money()`, `int()` and `fmtDate()` in `src/lib/format.ts` still print en-IN, ₹ and
   `Jul 12, 2026`; `todayLocal()` uses the browser's zone. The prototype's default date format (`DD/MM/YYYY`) is not the app's
-  current output, so wiring would change every date on screen. Pure formatters (`formatMoneyAs`, `formatNumberAs`,
+  current output, so wiring would change every date on screen. Reminders already read the workspace zone through
+  `lib/workspace-clock.ts`; reuse it. Pure formatters (`formatMoneyAs`, `formatNumberAs`,
   `formatDateAs`) exist and are tested. *Fix by:* a task that decides the visible default, reads the block through one
   provider in `lib/format.ts` and re-renders on change; `docs/regional/README.md`.
 - **G-030 · Most terminology renames aren't read by screens** — only the Location wording (Locations section, Stock by Location
@@ -180,39 +181,36 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
   not to the linked Employee (`empId`), whose phone / title stay as they were. *Fix by:* backend (single person record
   behind user and employee; avatar upload).
 
-### Reminders (run R1)
+### Browser tests
 
-- **G-042 · Reminder times use the browser's clock, not the workspace time zone** — due, snooze and fired times are
-  wall-clock strings (`YYYY-MM-DDTHH:mm`) and "now" comes from `toLocalStamp(new Date())`, so they follow the browser's
-  zone while Regional & format shows `settings.regional.timezone` (see G-029). Fine for one shop in one zone. *Fix by:* the
-  G-029 task (one provider for the workspace zone), and on the backend store UTC + render in the workspace zone.
-- **G-043 · The generic `useList('reminders')` returns every reminder** — the collection is registered like the others, so a
-  screen that reads it directly bypasses the owner / assignee visibility and notes redaction in `data/api/reminders.ts`.
-  Screens must use `useReminders` / `useRecordReminders` / `useDueReminders`. *Fix by:* backend (the endpoint filters by
-  session); until then, review any `useList('reminders')` in a PR.
-
-### Reminders (run R4)
-
-- **G-044 · Employees keeps its own bulk delete, outside the List template** — `EmployeesPage` runs its own bulk-delete
-  confirm (it skips employees other records reference), so it asks the open-reminders question itself with
-  `useReminderDeleteGuard` instead of getting it from `ListPage`'s `bulkDelete`. Single delete is the template's.
-  *Fix by:* give `ListPage.bulkDelete` a skip-reason hook (`canDelete` already returns reasons) and move Employees onto it.
-- **G-045 · The Vendor profile's tab strip is wider than a 1440 px screen** — Reminders is the 11th tab, so it sits past the
-  right edge and the strip scrolls sideways (the open tab is scrolled into view, so `?tab=reminders` works; the badge is
-  not visible until you scroll). *Fix by:* a tab overflow menu in `RecordPage`, or merging Documents / Notes tabs.
-- **G-046 · Deleting an item from its profile has no Undo, so *Delete with item* is final** — the Item profile's delete has
-  always been permanent ("This cannot be undone") and is the only record page that deletes; the list's Delete has Undo and
-  restores reminders too. *Fix by:* give the Item profile the same toast Undo as the list (one `useCollectionDelete`).
-- **G-047 · Preview drawers don't show a record's reminders** — only the editable drawers (Contacts, Employees) carry the
-  Reminders card; the read-only preview drawer of purchase orders, vendors, customers, items, BOMs and assembly orders
-  does not (their rows have *Add reminder…* and `Shift + R`, and the full pages show the panel). *Fix by:* give
-  `RecordDrawer` the same optional `reminders` card if the list preview should show it.
-- **G-048 · The delete question counts everyone's open reminders** — whoever deletes a record decides for reminders that
-  belong to other people (only the count and record numbers are read, never notes). The prototype has no per-person
-  permission on the delete, as for the rest of the app. *Fix by:* backend (the delete endpoint takes
-  `reminders: 'keep' | 'delete'`, enforces who may choose, and writes one audit event per reminder).
+- **G-049 · Price-list browser tests time out with many parallel workers on a local machine** — `sales-prices.spec.ts`
+  (Customer prices…) and `purchase-prices.spec.ts` (Expired, Scheduled and Expiring…) pass alone and in CI, but fail
+  when six or more run at once locally (seen 2026-11-29 on `main` as well, so not caused by the Reminders work); the
+  full local run then shows 4–6 failures (`people`, `settings-workspace-a`, `item-units`, `assembly-order-document`
+  also time out). Left because it reproduces on `main` and needs its own look. *Fix by:* a test-infra task — cap
+  local workers (`workers: process.env.CI ? undefined : 3`) or find the slow step (large grid renders under load).
 
 ## Closed
+
+- **G-042 · Reminder times used the browser's clock** (closed 2026-11-29, PR #48) — "now" for reminders comes from
+  `workspaceNow()` (`lib/workspace-clock.ts`, pure `toZoneStamp` in `domain/reminders.ts`), in the zone saved under
+  Regional & format; `settingsApi` keeps it in step. The rest of the app's dates are still G-029, which should reuse it.
+- **G-043 · The generic `useList('reminders')` returned every reminder** (closed 2026-11-29, PR #48) — the generic hooks
+  take `OpenCollection` (every collection except `reminders`), so reading reminders outside `data/queries/reminders.ts`
+  is a type error. The backend still filters by session.
+- **G-044 · Employees kept its own bulk delete** (closed 2026-11-29, PR #48) — Employees uses the List template's
+  `bulkDelete`; referenced employees are skipped with the reason (`remove.blockedReason`) and the open-reminders
+  question comes from the template.
+- **G-045 · The Vendor profile's tab strip was wider than a 1440 px screen** (closed 2026-11-29, PR #48) — `RecordPage`'s
+  strip (`RecordTabStrip`, rule `fitTabs`) moves tabs that don't fit into a **More ▾** menu; the open tab always stays
+  in the strip. Applies to every record page (Customer has 11 tabs too).
+- **G-046 · Deleting an item from its profile had no Undo** (closed 2026-11-29, PR #48) — the Item profile's delete toast
+  has Undo, which puts back the item and its reminders, like the Items list.
+- **G-047 · Preview drawers didn't show a record's reminders** (closed 2026-11-29, PR #48) — `RecordDrawer` takes an
+  optional `reminders` card and `ListPage` passes it for every list that opts in to reminders.
+- **G-048 · The delete question counted everyone's open reminders** (closed 2026-11-29, PR #48) — the question counts
+  and decides only the reminders the person deleting may change (`canEdit`); other people's always stay, orphaned, and
+  the dialog says how many. The backend enforces the same rule and audits each reminder.
 
 - **G-017 · Locations didn't read GST registrations** (closed 2026-11-25, run 2.5a) — `validateLocation` refuses *Active* (and moving an
   Active site to another state) while the state has no active Normal registration; the Locations list and drawer show the

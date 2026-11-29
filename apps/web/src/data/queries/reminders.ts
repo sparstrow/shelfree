@@ -8,7 +8,9 @@ import { useMemo } from 'react'
 import { useUi } from '@/app/stores/ui'
 import { type ReminderInput, remindersApi } from '@/data/api/reminders'
 import type { Reminder } from '@/data/schemas'
+import { isHeld, quietHoursOf } from '@/domain/quiet-hours'
 import type { ReminderActor, ReminderViewId, Stamp } from '@/domain/reminders'
+import { appLoadedAt, workspaceNow } from '@/lib/workspace-clock'
 import { useList } from './index'
 import { useMe } from './session'
 
@@ -70,10 +72,14 @@ export function useRecordReminders(entityType: string, entityNo: string | null |
  */
 export function useDueReminders() {
   const actor = useReminderActor()
+  const me = useMe().data
+  const quiet = quietHoursOf(me)
   return useQuery({
     queryKey: reminderKeys.due(actor?.id ?? ''),
     queryFn: () => remindersApi.due(actor as ReminderActor),
     enabled: !!actor,
+    // Quiet hours (the signed-in assignee's): a reminder held inside the window isn't in the bell until it ends.
+    select: (rows) => (quiet ? rows.filter((r) => !isHeld(r, workspaceNow(), quiet, appLoadedAt())) : rows),
   })
 }
 
@@ -168,12 +174,16 @@ export function useOrphanReminders() {
   })
 }
 
-/** Record delete, *Delete with <record>*: remove its open reminders, orphan the done ones. Resolves with what Undo needs. */
+/**
+ * Record delete, *Delete with <record>*: remove the open reminders the signed-in person may change; other people's
+ * and done ones stay, orphaned. Resolves with what Undo needs.
+ */
 export function useRemoveRemindersFor() {
   const invalidate = useInvalidate()
+  const actor = useReminderActor()
   return useMutation({
     mutationFn: ({ entityType, entityNo }: { entityType: string; entityNo: string }) =>
-      remindersApi.removeFor(entityType, entityNo),
+      remindersApi.removeFor(needActor(actor), entityType, entityNo),
     onSuccess: invalidate,
   })
 }
@@ -189,8 +199,10 @@ export function useRestoreReminders() {
 
 /**
  * Which of these records still have open (or snoozed) reminders — the delete dialog's count. A plain async
- * function, not a query: it must be fresh at the moment of deleting. Returns `{ no, entityNo }` rows, no notes.
+ * function, not a query: it must be fresh at the moment of deleting. Returns `{ no, entityNo, yours }` rows, no notes
+ * (`yours` = the signed-in person may change it, so the delete question decides for it).
  */
 export function useOpenRemindersOn() {
-  return (entityType: string, entityNos: readonly string[]) => remindersApi.openOn(entityType, entityNos)
+  const actor = useReminderActor()
+  return (entityType: string, entityNos: readonly string[]) => remindersApi.openOn(needActor(actor), entityType, entityNos)
 }

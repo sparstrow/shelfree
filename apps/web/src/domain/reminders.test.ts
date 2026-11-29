@@ -9,6 +9,7 @@ import {
   canEdit,
   canSeeNotes,
   cascadeOnDelete,
+  othersKeptText,
   complete,
   deleteDialogText,
   dueToFire,
@@ -29,6 +30,8 @@ import {
   snooze,
   snoozeError,
   toLocalStamp,
+  toZoneStamp,
+  zoneId,
   validateReminder,
   withNotesAccess,
 } from './reminders'
@@ -69,6 +72,25 @@ const kavitha: ReminderActor = { id: KAVITHA, role: 'Finance' }
 describe('wall-clock stamps', () => {
   it('formats a Date in local time with seconds', () => {
     expect(toLocalStamp(new Date(2026, 11, 3, 9, 5, 7))).toBe('2026-12-03T09:05:07')
+  })
+
+  it('formats a Date in the workspace zone, whatever the browser zone is', () => {
+    const instant = new Date(Date.UTC(2026, 11, 3, 20, 5, 7))
+    expect(toZoneStamp(instant, 'Asia/Kolkata (IST)')).toBe('2026-12-04T01:35:07')
+    expect(toZoneStamp(instant, 'America/New_York (ET)')).toBe('2026-12-03T15:05:07')
+    expect(toZoneStamp(instant, 'Asia/Kolkata')).toBe('2026-12-04T01:35:07')
+  })
+
+  it('falls back to the browser clock for an unknown or empty zone', () => {
+    const d = new Date(2026, 11, 3, 9, 5, 7)
+    expect(toZoneStamp(d, 'Mars/Olympus')).toBe(toLocalStamp(d))
+    expect(toZoneStamp(d, '')).toBe(toLocalStamp(d))
+  })
+
+  it('reads the IANA id out of a Regional & format option', () => {
+    expect(zoneId('Asia/Kolkata (IST)')).toBe('Asia/Kolkata')
+    expect(zoneId('Europe/London')).toBe('Europe/London')
+    expect(zoneId(undefined)).toBe('')
   })
 })
 
@@ -540,10 +562,27 @@ describe('deleting a linked record', () => {
   })
 
   it('Delete with the record: open and snoozed are removed, done ones stay as orphaned history', () => {
-    const { remove, orphan } = cascadeOnDelete(list, 'purchaseOrder', 'PO00001', now)
+    const { remove, orphan } = cascadeOnDelete(list, 'purchaseOrder', 'PO00001', now, kavitha)
     expect(remove.map((r) => r.no)).toEqual(['REM00001', 'REM00002'])
     expect(orphan.map((r) => r.no)).toEqual(['REM00003'])
     expect(orphan[0].orphanedAt).toBe(now)
+  })
+
+  it('Delete with the record never removes other people’s open reminders: they stay, orphaned', () => {
+    const theirs = rem({ no: 'REM00007', ownerId: MURUGAN, assigneeId: MURUGAN })
+    const withTheirs = [...list, theirs]
+    const { remove, orphan } = cascadeOnDelete(withTheirs, 'purchaseOrder', 'PO00001', now, kavitha)
+    expect(remove.map((r) => r.no)).toEqual(['REM00001', 'REM00002'])
+    expect(orphan.map((r) => r.no).sort()).toEqual(['REM00003', 'REM00007'])
+    // An admin decides for everyone's.
+    const admin = cascadeOnDelete(withTheirs, 'purchaseOrder', 'PO00001', now, { id: 'USR00001', role: 'Admin' })
+    expect(admin.remove.map((r) => r.no).sort()).toEqual(['REM00001', 'REM00002', 'REM00007'])
+  })
+
+  it('words the note about other people’s reminders', () => {
+    expect(othersKeptText(0)).toBeNull()
+    expect(othersKeptText(1)).toBe("1 reminder of other people's stays, marked deleted.")
+    expect(othersKeptText(2)).toBe("2 reminders of other people's stay, marked deleted.")
   })
 
   it('words the dialog for one and for many', () => {

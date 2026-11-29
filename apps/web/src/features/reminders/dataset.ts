@@ -13,7 +13,7 @@ import { createElement } from 'react'
 import { DueCell, RecordCell, StatusCell } from './cells'
 
 export interface RemindersDatasetContext {
-  /** Wall-clock stamp (`toLocalStamp(new Date())`): what "Overdue" is measured against. */
+  /** Wall-clock stamp (`workspaceNow()`, workspace time zone): what "Overdue" is measured against. */
   now: string
   /** A person's name from their user id. */
   userName: (id: string) => string

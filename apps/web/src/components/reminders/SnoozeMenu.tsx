@@ -14,10 +14,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
-import { snoozeError, toLocalStamp } from '@/domain/reminders'
+import { snoozeError } from '@/domain/reminders'
 import { cn } from '@/lib/utils'
 import { snoozeOptions } from './format'
 import { useSnoozeDefaults, useSnoozeOptions } from './use-snooze'
+import { workspaceNow } from '@/lib/workspace-clock'
 
 const inputClass =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-[13px] text-foreground outline-none transition-colors focus:border-ring aria-invalid:border-bad-fg'
@@ -34,7 +35,7 @@ export function SnoozePickForm({
 }) {
   const { defaultTime } = useSnoozeDefaults()
   const [initial] = useState(() => {
-    const tomorrow = snoozeOptions(['tomorrow'], toLocalStamp(new Date()), defaultTime)[0].until ?? ''
+    const tomorrow = snoozeOptions(['tomorrow'], workspaceNow(), defaultTime)[0].until ?? ''
     return { date: tomorrow.slice(0, 10), time: tomorrow.slice(11, 16) }
   })
   const [date, setDate] = useState(initial.date)
@@ -43,7 +44,7 @@ export function SnoozePickForm({
 
   const submit = () => {
     const until = `${date}T${time}`
-    const problem = date && time ? snoozeError(until, toLocalStamp(new Date())) : 'Pick a date and time.'
+    const problem = date && time ? snoozeError(until, workspaceNow()) : 'Pick a date and time.'
     if (problem) {
       setError(problem)
       return

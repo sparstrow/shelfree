@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { type ReminderDeleteChoice, useReminderDeleteGuard } from '@/components/reminders/use-reminder-delete'
 import { useRemindersOn } from '@/components/reminders/use-reminders-on'
 import { RecordPage, type RecordPageState, type RecordTab } from '@/components/record-page/RecordPage'
-import { useList, useRemove } from '@/data/queries'
+import { useList, useRemove, useUpsert } from '@/data/queries'
 import type { Item } from '@/data/schemas'
 import { itemCategoryPath, itemDeleteBlockedReason } from '@/domain/item'
 import { categoryParentNames } from '@/domain/item-categories'
@@ -55,6 +55,7 @@ export function ItemProfilePage({ no }: { no: string }) {
   const boms = useList('boms')
   const assemblyOrders = useList('assemblyOrders')
   const removeItem = useRemove('items')
+  const restoreItem = useUpsert('items')
 
   const [confirmDelete, setConfirmDelete] = useState(false)
   // Reminders: an item with open reminders asks what to do with them before the usual confirm.
@@ -135,10 +136,22 @@ export function ItemProfilePage({ no }: { no: string }) {
     void removeItem.mutateAsync(record.no).then(
       async () => {
         setConfirmDelete(false)
-        // The item is gone: orphan or remove its reminders (this page offers no Undo, so nothing to restore).
-        if (remindersOn) await reminderGuard.apply({ entityType: 'item', nos: [record.no] }, deleteChoice.current)
+        // The item is gone: orphan or remove its reminders, and let Undo bring both back (same as the Items list).
+        const undoReminders = remindersOn
+          ? await reminderGuard.apply({ entityType: 'item', nos: [record.no] }, deleteChoice.current)
+          : undefined
         deleteChoice.current = null
-        toast('Item deleted', { description: `${record.no} · ${record.desc}` })
+        const deleted = record
+        toast('Item deleted', {
+          description: `${deleted.no} · ${deleted.desc}`,
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              restoreItem.mutate(deleted)
+              undoReminders?.()
+            },
+          },
+        })
         void navigate({ to: BACK_TO })
       },
       () => {
@@ -280,7 +293,7 @@ export function ItemProfilePage({ no }: { no: string }) {
         <ConfirmDialog
           open={confirmDelete}
           title={`Delete item ${record.no}?`}
-          description={`Remove ${record.desc} from the catalogue. This cannot be undone.`}
+          description={`Remove ${record.desc} from the catalogue.`}
           confirmLabel="Delete item"
           danger
           onConfirm={handleConfirmDelete}

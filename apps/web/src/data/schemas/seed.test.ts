@@ -4,7 +4,8 @@ import { NUMBER_SEQUENCE_DOC_TYPES, numberSequenceSchema, reminderSchema } from 
 import { seedReminders } from '@/data/seed/reminders'
 import { validateSeries } from '@/domain/number-sequences'
 import { recordCode, targetFor } from '@/domain/reminder-targets'
-import { isOverdue, openRemindersFor, toLocalStamp } from '@/domain/reminders'
+import { isOverdue, openRemindersFor } from '@/domain/reminders'
+import { workspaceNow } from '@/lib/workspace-clock'
 
 /** Per-user collections start empty: nothing to seed. */
 const startsEmpty = new Set<string>(['savedViews', 'favorites'])
@@ -94,7 +95,7 @@ describe('seeded reminders', () => {
   it('covers the demo cases: overdue and upcoming for the demo user, snoozed, done, orphaned, repeating, private', async () => {
     const rows = await api.reminders.list()
     const me = 'USR00007'
-    const now = toLocalStamp(new Date())
+    const now = workspaceNow()
     const mine = rows.filter((r) => r.assigneeId === me)
     expect(mine.some((r) => isOverdue(r, now) && r.firedAt === null && r.status === 'open')).toBe(true)
     expect(mine.some((r) => r.status === 'open' && r.dueAt > now)).toBe(true)

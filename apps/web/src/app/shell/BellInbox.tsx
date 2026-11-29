@@ -15,11 +15,12 @@ import { useSettings } from '@/data/queries/settings'
 import { isModuleOn } from '@/domain/modules-capabilities'
 import { bellBadge, formatDueStamp } from '@/domain/reminder-delivery'
 import { recordPath, targetLabel } from '@/domain/reminder-targets'
-import { type ReminderRow, effectiveDue, isOverdue, sortReminders, toLocalStamp } from '@/domain/reminders'
+import { type ReminderRow, effectiveDue, isOverdue, sortReminders } from '@/domain/reminders'
 import { isTypingTarget } from '@/lib/keyboard'
 import { cn } from '@/lib/utils'
 import { useBellStore } from './bell-store'
 import { showNextReminderToast } from './reminder-toast'
+import { workspaceNow } from '@/lib/workspace-clock'
 
 const bellButtonClass =
   'hover-lift relative flex size-8 items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground hover:bg-tint-16 hover:text-foreground'
@@ -31,9 +32,9 @@ const OTHER_DIALOG = '[role="dialog"]:not([data-bell-inbox]), [role="alertdialog
 
 /** The current local stamp, refreshed every `everyMs` (keeps render pure: no `new Date()` during render). */
 function useNowStamp(everyMs: number) {
-  const [now, setNow] = useState(() => toLocalStamp(new Date()))
+  const [now, setNow] = useState(() => workspaceNow())
   useEffect(() => {
-    const id = window.setInterval(() => setNow(toLocalStamp(new Date())), everyMs)
+    const id = window.setInterval(() => setNow(workspaceNow()), everyMs)
     return () => window.clearInterval(id)
   }, [everyMs])
   return now

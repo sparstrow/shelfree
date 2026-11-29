@@ -20,6 +20,8 @@ export interface ReminderToastActions {
   onDone: () => void | Promise<unknown>
   /** Human label for the snooze preset (e.g. "1 hour"), used for the button tooltip. */
   snoozeLabel?: string
+  /** Original time of a reminder held by quiet hours (`heldLabel`, e.g. "Due 22:00 yesterday"); omitted when on time. */
+  heldLabel?: string | null
 }
 
 const cardClass =
@@ -104,6 +106,12 @@ export function showReminderToast(r: ToastReminder, actions: ReminderToastAction
                   }
                 >
                   {preview}
+                </div>
+              )}
+              {actions.heldLabel && (
+                <div data-held-label className="tnum mt-1 flex items-center gap-1 text-[11.5px] font-medium text-warn-fg">
+                  <Clock className="size-3" strokeWidth={2} aria-hidden="true" />
+                  {actions.heldLabel}
                 </div>
               )}
             </div>

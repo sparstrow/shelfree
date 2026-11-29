@@ -83,6 +83,18 @@ export const NOTIFICATIONS_HELP: HelpMap = {
     title: 'Default reminder time',
     body: 'Your own 24-hour time (HH:MM) for new reminders and Tomorrow / Next Monday snoozes. Leave blank to use the workspace default.',
   },
+  quietHours: {
+    title: 'Quiet hours',
+    body: 'Hold your reminders overnight. A reminder assigned to you that comes due — or is snoozed — inside your quiet hours is delivered when they end (in-app, and by email if you chose it), labelled with its original time, e.g. “Due 22:00 yesterday”. Only your own setting counts: reminders you assign to others follow their quiet hours. Reminders already overdue when you open the app still show in the bell.',
+  },
+  quietStart: {
+    title: 'Quiet hours start',
+    body: '24-hour time (HH:MM) your quiet hours begin, in the workspace time zone. A reminder due exactly at this time is held.',
+  },
+  quietEnd: {
+    title: 'Quiet hours end',
+    body: '24-hour time (HH:MM) your quiet hours end and held reminders are delivered. It may be earlier than the start — the window then runs overnight. A reminder due exactly at this time is delivered on time.',
+  },
 }
 
 export const LANGUAGE_HELP: HelpMap = {

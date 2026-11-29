@@ -39,7 +39,7 @@ collections and the UI store (`recents`); this record holds the *settings* about
 |---|---|---|
 | Profile | `name`, `title`, `email`, `phone` (+ derived `avatar` = initials) | Kavitha Elumalai · Finance Manager · kavitha.elumalai@kanalora.example · +91 90031 44378 |
 | Appearance | `theme` `dark \| light \| system`, `defDensity` `compact \| comfortable` | `dark`, `compact` |
-| Notifications | `notifyLowStock`, `notifyPO`, `notifyMentions`, `notifyDigest`, `notifyChannel` (`In-app only \| In-app + email \| Email only`), `reminderDelivery` (`in-app \| email \| both`), `reminderToasts`, `reminderDefaultTime` (`HH:MM \| null`, `null` = workspace) | on, on, on, off, `In-app + email`; reminders: `both` (derived from `notifyChannel` until changed; schema default `in-app`), on, `null` |
+| Notifications | `notifyLowStock`, `notifyPO`, `notifyMentions`, `notifyDigest`, `notifyChannel` (`In-app only \| In-app + email \| Email only`), `reminderDelivery` (`in-app \| email \| both`), `reminderToasts`, `reminderDefaultTime` (`HH:MM \| null`, `null` = workspace), `quietHoursOn`, `quietStart`, `quietEnd` (`HH:MM`) | on, on, on, off, `In-app + email`; reminders: `both` (derived from `notifyChannel` until changed; schema default `in-app`), on, `null`; quiet hours: off, `20:00`, `08:00` |
 | Language & region | `language`, `locale`, `dateFmt`, `numFmt` (`''` = workspace) | `English (India)`, `en-IN`, `''`, `''` |
 | Personal defaults | `defLanding`, `defLocation` (a warehouse **code**), `defAssemblyLoc` (a warehouse id, `''` = workspace), `defAssemblyQty` (int ≥ 1), `showTaxSplit` | `Purchasing · Purchase Orders`, `TVM-MAIN`, `''`, `1`, off |
 | Favorites & views | `showRecents` (the pins and views are the `favorites` / `savedViews` collections) | on |
@@ -65,10 +65,11 @@ prototype stored its value but never applied it, and its default of `comfortable
 the default here is `compact`). A grid's own toolbar toggle and saved views still win for that grid.
 
 ### Notifications — Reminders group (2026-11-28)
-Settings ▸ Personal ▸ Notifications (`/settings/me-notifications`) includes a third group, **Reminders** (three rows), driving in-app reminders immediately (`docs/reminders/README.md`):
+Settings ▸ Personal ▸ Notifications (`/settings/me-notifications`) includes a third group, **Reminders** (four rows, plus two while quiet hours are on), driving in-app reminders immediately (`docs/reminders/README.md`):
 - **Reminder delivery** (`reminderDelivery`, default derived from `notifyChannel` until explicitly set, schema default `in-app`, Kanalora demo `both`): `In-app`, `Email`, or `In-app + email`. While workspace reminder emails are off (`settings.reminders.emailEnabled === false`), this row renders as read-only text `In-app` and email choices are refused.
 - **Reminder pop-ups** (`reminderToasts`, default on): controls whether due reminders show toast pop-ups; off still counts overdue and due reminders in the top-bar bell.
 - **Default reminder time** (`reminderDefaultTime`, default `null` = workspace default `09:00`): optional 24-hour `HH:MM` time pre-filled on new reminders and used by *Tomorrow* and *Next Monday* snoozes; leave blank to follow Settings ▸ Workspace ▸ Reminders.
+- **Quiet hours** (`quietHoursOn`, default **off**; added 2026-11-29): a personal switch — there is no workspace one, each user opts in. On shows **Quiet hours start** (`quietStart`, `20:00`) and **Quiet hours end** (`quietEnd`, `08:00`), 24-hour times in the workspace time zone; start and end must differ (the window may cross midnight). A reminder assigned to this user that falls due — or is snoozed — inside the window is held and delivered at the window's end, labelled with its original time (*Due 22:00 yesterday*); reminders already overdue when the app loads are not held. Quiet hours follow the **assignee**. Rule: `deliveryTime` / `deliverAt` in `apps/web/src/domain/quiet-hours.ts`; help text in the Notifications help map (`quietHours`, `quietStart`, `quietEnd`).
 
 ### Language & region, and the one resolver
 Language and locale are the prototype's two rows (saved; the app is English only). **Date format** and **Number
@@ -124,7 +125,7 @@ Nothing sensitive in localStorage: preferences hold no secrets; no password, cod
 
 ## Backend-build notes
 Entities: `user_settings(user_id PK, theme, density, notify_low_stock, notify_po, notify_mentions, notify_digest,
-notify_channel, reminder_delivery, reminder_toasts, reminder_default_time, language, locale, date_fmt, num_fmt, landing, default_location, default_assembly_loc,
+notify_channel, reminder_delivery, reminder_toasts, reminder_default_time, quiet_hours_on, quiet_start, quiet_end, language, locale, date_fmt, num_fmt, landing, default_location, default_assembly_loc,
 default_assembly_qty, show_tax_split, show_recents, updated_at)`; profile fields live on `users`
 (`name`, `title`, `email`, `phone`, `avatar_url`) — one person record, with the Employee linked by `emp_id`.
 Favorites and saved views already have their tables (`favorites`, `saved_views`, scoped to the session user).
@@ -139,6 +140,10 @@ Endpoints (the user is always the session user, never a request field):
   with field errors; success revokes other sessions. `PUT /me/2fa` (enable → enrolment flow; disable → re-auth).
   `GET /me/sessions`, `DELETE /me/sessions?except=current`.
 - Landing page, density and formats are returned with the session so the first paint needs no extra call.
+- Quiet hours: `PATCH /me/settings` accepts `quiet_hours_on` (bool), `quiet_start` / `quiet_end` (`HH:MM`, 24-hour,
+  must differ; validated even while off so turning on never needs a second save). The reminder delivery job reads the
+  **assignee's** window and applies it in their time zone: push and email for a reminder due inside it go out at the
+  window's end, so email is never sent inside it.
 
 ### Decisions & deferred-to-backend
 - One current-user record, extended (not a parallel store); block-level `PATCH` so sections never overwrite each other.

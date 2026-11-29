@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openSection } from './helpers/sections'
 
 test.describe('Vendor profile — Address & payment, Payables & blocking, Notes & activity, Documents', () => {
   test.beforeEach(async ({ page }) => {
@@ -22,13 +23,13 @@ test.describe('Vendor profile — Address & payment, Payables & blocking, Notes 
     await expect(page.getByRole('region', { name: 'Blocking' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Purchase budget' })).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Notes & activity' }).click()
+    await openSection(page, 'Notes & activity')
     await expect(page).toHaveURL(/\?tab=notes$/)
     await expect(page.getByRole('tab', { name: 'Notes & activity' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('region', { name: 'Notes' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Activity' })).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Documents' }).click()
+    await openSection(page, 'Documents')
     await expect(page).toHaveURL(/\?tab=docs$/)
     await expect(page.getByRole('tab', { name: 'Documents' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('tabpanel')).toContainText('No documents attached')

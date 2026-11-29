@@ -44,9 +44,10 @@ Built on `ListPage` with two deliberate template-option choices:
 ### Reminders panel on a linked record (`RemindersPanel`)
 
 Code: `apps/web/src/components/reminders/RemindersPanel.tsx`, `ReminderRow.tsx`, `ReminderStatus.tsx`. Mounted automatically by the page templates when an opted-in page passes `reminders`:
-- `RecordPage` → appends a **Reminders** tab (`?tab=reminders`) with an open-count badge on **Vendor**, **Customer** and **Item**.
+- `RecordPage` → appends a **Reminders** tab (`?tab=reminders`) with an open-count badge on **Vendor**, **Customer** and **Item**. On a profile whose tabs don't fit the width (Vendor and Customer have 11 at 1440 px), the tabs that don't fit sit under a **More ▾** menu at the end of the strip (`RecordTabStrip`); the menu shows each tab's badge and number key, More shows a dot when a hidden tab has a badge, and the open tab always takes a place in the strip (closed G-045).
 - `DocumentPage` → renders a **Reminders** card beside the notes area on **Purchase order**, **Purchase receipt**, **Bill of materials** and **Assembly order**.
 - `EditableDrawer` → renders a **Reminders** card in view mode on **Contact** and **Employee**.
+- `RecordDrawer` (the read-only list preview) → renders the same card after the facts on every opted-in list: **Purchase orders**, **Purchase receipts**, **Vendors**, **Customers**, **Items**, **Bills of materials**, **Assembly orders** (closed G-047).
 
 - **Header:** `REMINDERS` label (quiet help ⓘ), `<N> open` count pill, *Show N done* / *Hide N done* pill (shown only when done reminders exist), and **+ Add reminder** button (opens `ReminderDialog` with the record locked).
 - **List:** open and snoozed reminders first (due ascending), then done reminders when revealed (completed descending, 70% opacity, due time struck through). Each row shows due date · time, status pill, repeat schedule (`until <date>` when bounded), notes (or italic *Private note*), and metadata (`For you` / `For <name>`, `Set by …` when owner differs from assignee, delivery label when not `In-app`).
@@ -92,13 +93,15 @@ Code: `apps/web/src/app/shell/reminder-toast.tsx`, `apps/web/src/components/remi
 ### Delete-with-reminders dialog
 
 Part of the shared record-delete path (`useCollectionDelete` / `ListPage`, plus record and document page deletes) for pages opting into `reminders` (spec decision 6):
-- When the record being deleted has one or more open or snoozed (non-orphaned) reminders, a dialog opens before the standard delete confirmation: *"<NO> has 1 open reminder. What should happen to it?"* (plural: *"<NO> has N open reminders. What should happen to them?"*, from `deleteDialogText`).
+- When the record being deleted has one or more open or snoozed (non-orphaned) reminders **that the person deleting may change** (`canEdit`: their own, assigned to them, or any for an admin / owner), a dialog opens before the standard delete confirmation: *"<NO> has 1 open reminder. What should happen to it?"* (plural: *"<NO> has N open reminders. What should happen to them?"*, from `deleteDialogText`). The count covers only those reminders.
+- **Other people's open reminders are never decided for them** (closed G-048): whatever is chosen, they stay, orphaned, and still fire for their assignee. When there are some, the dialog adds *"1 reminder of other people's stays, marked deleted."* (`othersKeptText`). When the person has none of their own open on the record, there is no question at all — the normal confirm, and everyone else's reminders are kept.
 - Actions:
   - **Keep reminder** / **Keep reminders** — proceeds to the normal delete confirm; on confirm, deletes the record and marks all reminders on it orphaned (`orphanedAt` stamped; open reminders continue to fire and show `<NO> · deleted`, non-clickable).
-  - **Delete with <record term>** — proceeds to the normal delete confirm; on confirm, deletes the record and removes its open/snoozed reminders while keeping done reminders as orphaned history.
+  - **Delete with <record term>** — proceeds to the normal delete confirm; on confirm, deletes the record and removes the person's own open/snoozed reminders on it, while other people's open reminders and all done reminders stay as orphaned history.
   - **Cancel** — aborts without deleting anything.
 - Records with no open reminders skip straight to the normal delete confirm (any done reminders on the record still become orphaned on delete).
-- Undoing the record delete restores the record and reverses the reminder change (`remindersApi.restore`: recreates cascaded reminders or clears `orphanedAt` on kept reminders).
+- Undoing the record delete restores the record and reverses the reminder change (`remindersApi.restore`: recreates cascaded reminders or clears `orphanedAt` on kept reminders). Every delete that asks the question has Undo — list rows, list bulk delete, document pages and the **Item profile**'s own Delete (toast *Item deleted* · Undo; closed G-046).
+- **Employees** bulk delete is the List template's (`bulkDelete`): employees other records reference are skipped with the reason, and the question covers the selection (closed G-044).
 
 ### Settings sections
 
@@ -107,7 +110,7 @@ Part of the shared record-delete path (`useCollectionDelete` / `ListPage`, plus 
   - **Defaults:** *Default time* (24-hour `HH:MM`, default `09:00`).
   - **Snooze options:** five switches (*15 minutes*, *1 hour*, *Tomorrow*, *Next Monday*, *Pick date & time*, all on by default; at least one must remain on).
   - **Assigning:** *Who can assign reminders to others* (`Everyone` / `Managers & admins`, default `Everyone`).
-- **Settings ▸ Personal ▸ Notifications** (`/settings/me-notifications`, *Reminders* group — see [`../personal-settings/README.md`](../personal-settings/README.md)): *Reminder delivery* (`In-app` / `Email` / `In-app + email`, read-only `In-app` while workspace email is off), *Reminder pop-ups* (switch, default on), *Default reminder time* (optional `HH:MM`, blank = workspace default).
+- **Settings ▸ Personal ▸ Notifications** (`/settings/me-notifications`, *Reminders* group — see [`../personal-settings/README.md`](../personal-settings/README.md)): *Reminder delivery* (`In-app` / `Email` / `In-app + email`, read-only `In-app` while workspace email is off), *Reminder pop-ups* (switch, default on), *Default reminder time* (optional `HH:MM`, blank = workspace default), *Quiet hours* (personal switch, **off by default**; on shows *Quiet hours start* / *Quiet hours end*, pre-filled `20:00` / `08:00`). There is no workspace quiet-hours switch.
 - **Settings ▸ Workspace ▸ Modules & capabilities** (`/settings/ws-modules`): *Reminders* module switch (on by default; off hides the page, panels, bell inbox and *Add reminder…* menus while preserving stored reminders).
 - **Settings ▸ Workspace ▸ Terminology** (`/settings/terminology`): `object.reminder` singular/plural pair (*Reminder* / *Reminders*).
 - **Settings ▸ Shared lists ▸ Number sequences** (`/settings/shared/sequences`): `reminder` series (`REM`, 5 digits, module `workspace`).
@@ -189,6 +192,13 @@ Pure business rules live in `apps/web/src/domain/reminders.ts`, `domain/reminder
   - `nextDueTimer(list, userId, now)` returns `0` if anything is ready to fire now, otherwise milliseconds until the assignee's soonest future effective due time (or `null`); `clampTimer` clamps to `MAX_TIMER_MS` (`2_147_483_647` ms, ~24.8 days).
   - `wantsToast(r)` is false for `delivery === 'email'` (email-only reminders still stamp `firedAt` and count in the bell, never toast).
   - `batchForToast(list, userId, now)`: reminders more than `MISSED_GRACE_MS` (2 minutes) late are "missed". Two or more missed reminders collapse into `summaryCount` (one summary toast); 0 or 1 missed reminders toast individually.
+- **Quiet hours (`domain/quiet-hours.ts`: `deliveryTime`, `deliverAt`, `isHeld`, `heldLabel`; added 2026-11-29):**
+  - The window is the **assignee's** (`quietHoursOf(me)`: `quietHoursOn`, `quietStart`, `quietEnd`), never the creator's: if Bhuvaneswari assigns a reminder to Kavitha, Kavitha's quiet hours decide when it is delivered.
+  - `deliveryTime(dueAt, quietHours | null)`: `dueAt` when off (`null`) or outside the window; inside it, the window's end — the same day, or the next morning for a window that crosses midnight. Start is inside, end is outside (`20:00` is held, `08:00` is delivered on time).
+  - A reminder snoozed into the window is held the same way (the rule takes `effectiveDue`).
+  - `deliverAt(r, quiet, loadedAt)`: reminders already overdue when the app loaded (`effectiveDue < loadedAt`) are **not held** — they go straight to the bell as Overdue, like before.
+  - While held (`isHeld`): no toast, not in the bell, no email. At `deliverAt` the scheduler fires it (`dueToFire` / `nextDueTimer` / `batchForToast` take the hold, and lateness for the missed summary is measured from `deliverAt`), and the toast carries `heldLabel(effectiveDue, deliveredAt)`: *Due 22:00 yesterday*, *Due 13:45*, or *Due 5 Dec 22:00*.
+  - Example: Bhuvaneswari (quiet 20:00–08:00) sets *Call Kailash Ceramics Works, PO-0042* for 22:00 Monday → nothing at 22:00 → delivered 08:00 Tuesday as *Due 22:00 yesterday*. Kavitha (quiet hours off) gets her 21:00 *Check Karthigai Deepam stall delivery* at 21:00.
 - **Snooze (`resolveSnooze`, `snooze`, `snoozeError`):**
   - `15m` and `1h` add 15 or 60 minutes to `now` (dropping seconds).
   - `tomorrow` lands on `+1 day` at `resolveDefaultTime(me.reminderDefaultTime, settings.defaultTime)`.
@@ -206,7 +216,7 @@ Pure business rules live in `apps/web/src/domain/reminders.ts`, `domain/reminder
   - `canSeeNotes(r, userId)` is true only when `r.ownerId === userId || r.assigneeId === userId`.
   - Personal lists (`remindersApi.list`, `remindersApi.get`, `remindersApi.due`) return only reminders where `canSeeNotes` is true.
   - Record panels (`remindersApi.forRecord`) return every reminder on the record, passing each through `withNotesAccess`: non-(owner/assignee) users — **including admins** — receive `notes: ''` and `notesHidden: true` (rendered as *Private note*).
-  - See [known gap G-043](../gaps.md): generic `useList('reminders')` bypasses `data/api/reminders.ts` and returns every row; screens must always use `useReminders`, `useRecordReminders` or `useDueReminders`.
+  - The generic collection hooks (`useList`, `useRecord`, `useUpsert`, `useRemove`, `listOptions` in `data/queries/index.ts`) accept only `OpenCollection` = every collection **except `reminders`**, so `useList('reminders')` is a type error: every reminder read goes through `useReminders`, `useRecordReminders` or `useDueReminders` (closed G-043).
 - **Who can edit & assign (`canEdit`, `canAssignTo`):**
   - `canEdit(r, actor)`: owner, assignee, or role `Admin` / `Owner`. In the UI, `Edit` (and panel `Delete`) also require `!notesHidden` so an admin without note access cannot overwrite or delete private notes blindly.
   - `canAssignTo(actor, assigneeId, settings)`: self is always allowed; assigning to another user is allowed for everyone when `settings.assignOthers === 'everyone'`, or for `Admin`, `Owner` and `Manager` when `'managers'`.
@@ -233,7 +243,8 @@ Pure business rules live in `apps/web/src/domain/reminders.ts`, `domain/reminder
 - **Record deletion (`openRemindersFor`, `orphanOnDelete`, `cascadeOnDelete`):**
   - `openRemindersFor` counts non-done, non-orphaned reminders on `(entityType, entityNo)`.
   - Keep (`orphanFor`): stamps `orphanedAt` on every non-orphaned reminder on the record; returns pre-change snapshots for Undo.
-  - Cascade (`removeFor`): deletes open and snoozed reminders, and stamps `orphanedAt` on done reminders (done reminders always stay as history); returns `{ removed, orphanedBefore }` for Undo (`restore`).
+  - `openOn(actor, entityType, nos)` returns `{ no, entityNo, yours }` for each open reminder; `yours = canEdit(r, actor)`.
+  - Cascade (`removeFor(actor, …)`, `cascadeOnDelete(…, actor)`): deletes the open and snoozed reminders the actor may change; stamps `orphanedAt` on everything else on the record (other people's open reminders and done ones); returns `{ removed, orphanedBefore }` for Undo (`restore`).
 
 ## Keyboard & mouse
 
@@ -316,11 +327,11 @@ The caller is always derived from the authenticated session, never from the requ
 | `DELETE /reminders/:no` | Owner, assignee or Admin. |
 | `PATCH /workspace/reminders` | Owner/admin only. Validates `defaultTime` (`HH:MM`) and `snoozePresets.length >= 1`. |
 | `PATCH /me/settings` | Session user only (see [`../personal-settings/README.md`](../personal-settings/README.md)). |
-| Record `DELETE` endpoints | `DELETE /purchase-orders/:no`, `/purchase-receipts/:no`, `/boms/:no`, `/assembly-orders/:no`, `/vendors/:no`, `/customers/:no`, `/items/:no`, `/contacts/:no`, `/employees/:id` accept `reminders: 'keep' \| 'delete'` (query or body). If open reminders exist and `reminders` is omitted, return `409 Conflict` with `{ openRemindersCount }`. Execute record delete + reminder orphan/cascade in **one transaction**; done reminders always orphan. |
+| Record `DELETE` endpoints | `DELETE /purchase-orders/:no`, `/purchase-receipts/:no`, `/boms/:no`, `/assembly-orders/:no`, `/vendors/:no`, `/customers/:no`, `/items/:no`, `/contacts/:no`, `/employees/:id` accept `reminders: 'keep' \| 'delete'` (query or body). If open reminders **the caller may change** exist and `reminders` is omitted, return `409 Conflict` with `{ openRemindersCount, othersCount }`. `delete` removes only the caller's own open reminders (owner / assignee, or any for admin / owner role); everyone else's open reminders and all done ones are orphaned, never removed. Execute record delete + reminder orphan/cascade in **one transaction** and write one `reminder.deleted` / `reminder.orphaned` audit event per reminder. |
 
 ### Delivery job, push & email notifier
 
-- **Minute scheduler:** runs every minute, selecting reminders with `status != 'done' AND effective_due <= now() AND (fired_at IS NULL OR fired_at < effective_due)` (`FOR UPDATE SKIP LOCKED` or idempotent insert into `reminder_deliveries`). Respects workspace `modules.reminders`, workspace `emailEnabled` and the assignee's effective delivery channel at send time.
+- **Minute scheduler:** runs every minute, selecting reminders with `status != 'done' AND effective_due <= now() AND (fired_at IS NULL OR fired_at < effective_due)` (`FOR UPDATE SKIP LOCKED` or idempotent insert into `reminder_deliveries`). Respects workspace `modules.reminders`, workspace `emailEnabled` and the assignee's effective delivery channel at send time. **Quiet hours:** the scheduler applies the **assignee's** window (`quiet_hours_on`, `quiet_start`, `quiet_end` on `user_settings`) in the assignee's time zone with the same rule as `deliveryTime`: a reminder whose effective due falls inside it is selected only once `now() >= window end`, so neither push nor **email** is ever sent inside the window; the delivery carries the original due time for the *Due 22:00 yesterday* label.
 - **In-app push:** delivers due events over SSE or WebSocket to the assignee's active browser sessions and stamps `fired_at` server-side, replacing the prototype's client-side `setTimeout` and `BroadcastChannel` leader election. Missed reminders on reconnect still collapse into one summary toast client-side.
 - **Email notifier:** sends email for `delivery IN ('email', 'both')` while workspace `emailEnabled` is true (see [G-040](../gaps.md) — no emails are sent by the prototype).
   - **Template:** record type + number + title, due date/time formatted in the workspace time zone, notes, deep link to the record (or `/reminders` if orphaned), and a signed one-click unsubscribe / notification-preferences link.
@@ -328,13 +339,13 @@ The caller is always derived from the authenticated session, never from the requ
 
 ### Server-side security, visibility & audit
 
-- **Visibility & redaction:** enforced in SQL/serializers, never left to the client (closes [G-043](../gaps.md)). Notes are PII-capable free text: never place notes in URLs or query parameters, cover them in GDPR/CCPA data-subject export, and support retention / erasure redaction without breaking audit history (see [`../security/README.md`](../security/README.md)).
+- **Visibility & redaction:** enforced in SQL/serializers, never left to the client (the frontend's type guard on the generic hooks is only a stand-in). Notes are PII-capable free text: never place notes in URLs or query parameters, cover them in GDPR/CCPA data-subject export, and support retention / erasure redaction without breaking audit history (see [`../security/README.md`](../security/README.md)).
 - **Module & role checks:** reject creating or listing record reminders when the caller lacks read access to the record's module or when `modules.reminders` is off (`403`/`404`). Enforce `assignOthers` and `canEdit` server-side.
 - **Audit events:** emit immutable audit events with `tenant_id`, actor, timestamp, `reminder_no` and `(entity_type, entity_no)` for:
   - `reminder.created`, `reminder.updated`, `reminder.snoozed`, `reminder.completed`, `reminder.reopened`, `reminder.deleted`, `reminder.orphaned`
   - `reminder.fired` (recorded via `reminder_deliveries` log)
   - `workspace.reminders.updated` (before/after diff on Workspace ▸ Reminders save)
-- **Time zone ([G-042](../gaps.md)):** the prototype compares wall-clock strings against the browser's local clock (`toLocalStamp(new Date())`). On the backend, store `due_at`, `snoozed_until`, `fired_at` and audit timestamps in UTC `timestamptz`, interpret incoming local date/time values in `workspace.regional.timezone`, and render them in the workspace time zone so users in different browser zones and the server job agree.
+- **Time zone (closed G-042):** reminder times are wall-clock strings in the **workspace time zone** (Settings ▸ Regional & format, `settings.regional.timezone`). Every "now" they are compared with comes from `workspaceNow()` (`apps/web/src/lib/workspace-clock.ts`, built on the pure `toZoneStamp(date, zone)` in `domain/reminders.ts`), which `settingsApi` keeps in step with the saved zone — never the browser's own zone, so a laptop set to another zone fires Kanalora's 10:00 reminder at 10:00 IST. On the backend, store `due_at`, `snoozed_until`, `fired_at` and audit timestamps in UTC `timestamptz`, interpret incoming local date/time values in `workspace.regional.timezone`, and render them in the workspace time zone so users in different browser zones and the server job agree.
 
 ### Decisions & deferred-to-backend
 
@@ -348,5 +359,5 @@ The caller is always derived from the authenticated session, never from the requ
 - **Workspace settings without quiet hours (Decision 8):** email switch, default time, snooze preset list and assign-others policy; quiet hours were deliberately not chosen.
 - **Email is backend-only (Decision 9):** the prototype stores and validates delivery choices (`in-app`, `email`, `both`), while only in-app delivery fires in the browser.
 - **Shared dialog on the Reminders page (build note):** the Reminders page uses a read-only preview drawer and opens `ReminderDialog` for create/edit rather than duplicating a drawer `editor` form, keeping one form across every entry point.
-- **Deferred to backend / later stages:** real email sending, retry queue and `reminder_deliveries` log ([G-040](../gaps.md)); server-side push (SSE/WebSocket) replacing client timers and `BroadcastChannel`; UTC storage with workspace time-zone conversion ([G-042](../gaps.md)); server-side visibility/redaction replacing client query guards ([G-043](../gaps.md)); atomic record-delete transactions; `salesOrder` and `salesInvoice` linkable types (land with the Sales stage pages).
+- **Deferred to backend / later stages:** real email sending, retry queue and `reminder_deliveries` log ([G-040](../gaps.md)); server-side push (SSE/WebSocket) replacing client timers and `BroadcastChannel`; UTC storage with workspace time-zone conversion; server-side visibility/redaction replacing the client's type guard; atomic record-delete transactions; `salesOrder` and `salesInvoice` linkable types (land with the Sales stage pages).
 - **Out of scope:** quiet hours, Pournami/lunar repeat, reminders on individual document lines, @-mentions, combined Activity panel.

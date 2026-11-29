@@ -1,5 +1,4 @@
-import type { CollectionName } from '@/data/api'
-import { useRemove, useUpsert } from '@/data/queries'
+import { type OpenCollection, useRemove, useUpsert } from '@/data/queries'
 import type { ListDelete } from './ListPage'
 
 /**
@@ -7,7 +6,7 @@ import type { ListDelete } from './ListPage'
  * undo by putting the same record back. Pages add when a row can't be deleted.
  */
 export function useCollectionDelete<T extends { no: string }>(
-  collection: CollectionName,
+  collection: OpenCollection,
   options: Omit<ListDelete<T>, 'run' | 'undo'>,
 ): ListDelete<T> {
   const remove = useRemove(collection)

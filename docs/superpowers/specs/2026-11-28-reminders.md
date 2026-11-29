@@ -41,7 +41,16 @@ stores a delivery channel nothing reads (G-040).
 7. **Shortcuts are template-wide** — right-click *Add reminder…* and `Shift+R` on every linkable list, `Shift+R`
    on record / document pages, page keys on Reminders, global `G` `R` and `Alt+B`.
 8. **Workspace settings:** allow reminder emails, default time, snooze presets shown, who can assign to others.
-   No quiet hours (not chosen).
+   No workspace quiet-hours switch.
+10. **Quiet hours are personal, off by default** (correction, 2026-11-29). Settings ▸ Personal ▸ Notifications has
+   a *Quiet hours* switch; turning it on shows a window (start, end) pre-filled 20:00–08:00. Each user opts in for
+   themselves. A reminder that falls due inside the window — or is snoozed into it — is **held** and delivered
+   when the window ends (in-app, and by email if chosen), labelled with its original time (*Due 22:00
+   yesterday*). The window is the **assignee's**, never the creator's. Reminders already overdue when the app
+   loads are not held: they go straight to the bell as Overdue. Example: Bhuvaneswari turns quiet hours on
+   (20:00–08:00) and sets *Call Kailash Ceramics Works, PO-0042* for 22:00 Monday → nothing at 22:00 → delivered
+   08:00 Tuesday as *Due 22:00 yesterday*. Kavitha leaves quiet hours off, so her 21:00 *Check Karthigai Deepam
+   stall delivery* fires at 21:00. Rule: `deliveryTime(dueAt, quietHours | null)` in `domain/quiet-hours.ts`.
 9. **Email is backend-only.** The prototype stores the choice and validates it; nothing is sent. In-app reminders
    really fire in the prototype.
 
@@ -161,7 +170,8 @@ sent.
   Default time (09:00); Snooze presets (multi-select); Who can assign to others (Everyone / Managers & admins).
 - **Personal ▸ Notifications**: new group *Reminders* — Default delivery (In-app / Email / Both; forced to
   In-app and shown as text when workspace email is off), Reminder toasts (switch), Default time (Workspace
-  default / custom).
+  default / custom), **Quiet hours** (switch, off) with **Start** / **End** rows (20:00 / 08:00) shown only while
+  it is on. New user fields `quietHoursOn` (false), `quietStart` ('20:00'), `quietEnd` ('08:00').
 - **Modules & capabilities**: *Reminders* module switch — off hides the page, panels, bell inbox and menu items;
   data stays.
 - **Terminology**: `object.reminder` row.
@@ -197,7 +207,9 @@ All guarded by the existing typing / modal checks.
   `reminders: 'keep' | 'delete'`.
 - **Delivery job:** every minute, select due & unfired; in-app via push (SSE / websocket) to the assignee's
   sessions; email via the notifier (template: record, due, notes, deep link; unsubscribe link; retry with backoff;
-  `reminder_deliveries` log). Respect workspace `emailEnabled` and the user's delivery at send time.
+  `reminder_deliveries` log). Respect workspace `emailEnabled` and the user's delivery at send time. Apply the
+  **assignee's** quiet hours in their time zone (`deliveryTime`): a reminder due inside the window is delivered —
+  push and email — at the window's end, so email is never sent inside it.
 - **Repeat** generated server-side on complete; month-end clamp as in `domain/reminders.ts`.
 - Server enforces: visibility, notes redaction, assign permission, validation, orphaning in the record delete
   transaction.
