@@ -1,7 +1,7 @@
 # Spec — Reminders
 
 **Date:** 2026-11-28
-**Status:** Approved 2026-11-28 — plan: `docs/superpowers/plans/2026-11-28-reminders.md`
+**Status:** Shipped 2026-11-29 — plan: `docs/superpowers/plans/2026-11-28-reminders.md`; page doc: `docs/reminders/README.md`
 **Related:** `docs/notes/README.md` (the precedent: one global collection keyed by record type + number),
 `docs/personal-settings/README.md`, `docs/modules-capabilities/README.md`, `docs/security/README.md`,
 `docs/gaps.md` (G-040), CLAUDE.md "Page templates", "Quiet pages", "Keyboard shortcuts", "Security & compliance".
