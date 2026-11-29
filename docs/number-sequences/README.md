@@ -2,12 +2,12 @@
 
 ## Overview
 Shared document-numbering rules and sequences across Kanalora's modules (`purchasing`, `sales`,
-`warehouse`, `production`, `people`). Each document type has at least one active series and
+`warehouse`, `production`, `people`, plus workspace-level `reminder`). Each document type has at least one active series and
 **exactly one default series** that issues sequential formatted numbers (e.g. `PO00011`, `GRN00006`,
-`SO00015`, `INV00011`, `ITM00001`, `BOM00010`, `AO00007`, `EMP00022`). Multiple series per document
+`SO00015`, `INV00011`, `ITM00001`, `BOM00010`, `AO00007`, `EMP00022`, `REM00011`). Multiple series per document
 type (e.g. per financial year, branch/GSTIN, or warehouse) are supported without colliding.
 
-Live since 2026-11-25 (Settings redesign, Phase 1). Purchase orders and goods receipts take their numbers
+Live since 2026-11-25 (Settings redesign, Phase 1). Purchase orders, goods receipts and reminders take their numbers
 from the default series; the other document types have series and rules but are not wired yet.
 
 ## Screens & states
@@ -42,9 +42,9 @@ It is a **list** section on `ListPage embedded` (same grid, drawer, keys and und
 ## Data model
 `NumberSequence` (`numberSequenceSchema` in `apps/web/src/data/schemas/index.ts`):
 - `id`: `string` (`SEQ00001`+)
-- `docType`: `'purchase-order' | 'purchase-receipt' | 'sales-order' | 'sales-invoice' | 'item' | 'bom' | 'assembly-order' | 'employee'`
-- `module`: `string` — derived from `docType` via `moduleOfDocType()` (`purchase-order` / `purchase-receipt` → `purchasing`, `sales-order` / `sales-invoice` → `sales`, `item` → `warehouse`, `bom` / `assembly-order` → `production`, `employee` → `people`)
-- `name`: `string` (Kanalora labels: `Purchase orders`, `Goods receipts`, `Sales orders`, `Sales invoices`, `Items`, `Bills of materials`, `Assembly orders`, `Employees`)
+- `docType`: `'purchase-order' | 'purchase-receipt' | 'sales-order' | 'sales-invoice' | 'item' | 'bom' | 'assembly-order' | 'employee' | 'reminder'`
+- `module`: `string` — derived from `docType` via `moduleOfDocType()` (`purchase-order` / `purchase-receipt` → `purchasing`, `sales-order` / `sales-invoice` → `sales`, `item` → `warehouse`, `bom` / `assembly-order` → `production`, `employee` → `people`, `reminder` → `workspace` — shown in the shared list `/settings/shared/sequences` only, not under any module slice)
+- `name`: `string` (Kanalora labels: `Purchase orders`, `Goods receipts`, `Sales orders`, `Sales invoices`, `Items`, `Bills of materials`, `Assembly orders`, `Employees`, `Reminders`)
 - `prefix`: `string`
 - `digits`: `number` (integer `1..10`, minimum zero-pad width — numbers past `10^digits - 1` expand naturally rather than truncating)
 - `suffix?`: `string`
@@ -91,6 +91,10 @@ Pure rules in [`apps/web/src/domain/number-sequences.ts`](../../apps/web/src/dom
     match a stored receipt when `next` is stale, and that receipt must not be overwritten.
   - **Duplicate purchase orders** (`duplicatePurchaseOrders`): each copy issues its own number from the
     default PO series, one at a time, and is saved as a Draft.
+  - **Reminders** (`remindersApi.create`, `remindersApi.complete`): each new reminder and each generated next
+    occurrence of a repeating reminder issues from the `reminder` series (`REM`, 5 digits, module `workspace`,
+    shared list only); if an older browser store lacks the `reminder` series, `ensureSeries()` inserts the default
+    one automatically before issuing.
   - Editing, issuing, locking or posting an existing document never issues a new number.
   - Sales orders, sales invoices, items, BOMs, assembly orders and employees are not wired yet: their
     series exist (seeded) but nothing issues from them.
