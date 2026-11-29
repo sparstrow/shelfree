@@ -39,11 +39,11 @@ import {
   nextDueTimer,
   resolveDefaultTime,
   resolveSnooze,
-  toLocalStamp,
   wantsToast,
 } from '@/domain/reminders'
 import { useBellStore } from './bell-store'
 import { showNextReminderToast, showReminderToast, showSummaryToast } from './reminder-toast'
+import { workspaceNow } from '@/lib/workspace-clock'
 
 const CHANNEL_NAME = 'shelfree-reminders'
 /** Brief peer-discovery wait on mount so an existing leader tab can answer `hello` before first fire. */
@@ -162,7 +162,7 @@ export function ReminderScheduler() {
       return
     }
 
-    const now = toLocalStamp(new Date())
+    const now = workspaceNow()
     const delay = clampTimer(nextDueTimer(state.list, state.actor.id, now))
     if (delay === null) return
 
@@ -176,7 +176,7 @@ export function ReminderScheduler() {
 
     const fresh = dueToFire(state.list, state.actor.id, now)
     if (fresh.length === 0) {
-      const retry = clampTimer(nextDueTimer(state.list, state.actor.id, toLocalStamp(new Date())))
+      const retry = clampTimer(nextDueTimer(state.list, state.actor.id, workspaceNow()))
       if (retry !== null && retry > 0) {
         timerRef.current = window.setTimeout(() => {
           timerRef.current = null
@@ -231,7 +231,7 @@ export function ReminderScheduler() {
             const cur = latestRef.current
             const snoozePreset = quickSnoozePreset(cur.reminderSettings.snoozePresets)
             const defaultTime = resolveDefaultTime(cur.me?.reminderDefaultTime, cur.reminderSettings.defaultTime)
-            const until = resolveSnooze(snoozePreset, toLocalStamp(new Date()), defaultTime)
+            const until = resolveSnooze(snoozePreset, workspaceNow(), defaultTime)
             try {
               await cur.snoozeReminder({ no: r.no, until })
             } catch (e) {

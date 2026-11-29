@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useOpenRemindersOn, useOrphanReminders, useRemoveRemindersFor, useRestoreReminders } from '@/data/queries/reminders'
 import type { Reminder } from '@/data/schemas'
 import { targetLabel } from '@/domain/reminder-targets'
-import { bulkDeleteDialogText } from '@/domain/reminders'
+import { bulkDeleteDialogText, othersKeptText } from '@/domain/reminders'
 import { ReminderDeleteDialog } from './ReminderDeleteDialog'
 
 /** What to do with a record's open reminders when the record is deleted. */
@@ -29,10 +29,15 @@ interface Asking {
   title: string
   plural: boolean
   term: string
+  /** Other people's open reminders on the records, which always stay (orphaned): `null` when there are none. */
+  othersNote: string | null
 }
 
 /**
  * The delete-with-reminders flow, for any page that passes `reminders` to a template.
+ *
+ * Only the open reminders the person deleting may change (their own, assigned to them, or any for an admin) are
+ * counted and decided; other people's always stay, orphaned, and the dialog says how many.
  *
  * 1. `ask(request)` — if any of the records has open reminders, shows *“PO00001 has 2 open reminders. What
  *    should happen to them?”* (Keep / Delete with <record> / Cancel) and resolves with the answer; with none, it
@@ -59,13 +64,15 @@ export function useReminderDeleteGuard() {
   }
 
   const ask = async (request: ReminderDeleteRequest): Promise<ReminderDeleteAnswer> => {
-    let found: { no: string; entityNo: string }[] = []
+    let all: { no: string; entityNo: string; yours: boolean }[] = []
     try {
-      found = await openOn(request.entityType, request.nos)
+      all = await openOn(request.entityType, request.nos)
     } catch {
       // The reminders could not be read: carry on with the usual confirm; `apply` still keeps them as orphans.
       return { proceed: true, choice: null }
     }
+    // Only the person's own reminders are theirs to decide; nothing of theirs open → no question, the rest stay.
+    const found = all.filter((r) => r.yours)
     if (found.length === 0) return { proceed: true, choice: null }
     const withOpen = [...new Set(found.map((r) => r.entityNo))]
     const label = targetLabel(request.entityType).toLowerCase()
@@ -74,6 +81,7 @@ export function useReminderDeleteGuard() {
       title: bulkDeleteDialogText(withOpen, found.length, request.nounPlural ?? `${label}s`),
       plural: found.length > 1,
       term: many ? (request.nounPlural ?? `${label}s`) : label,
+      othersNote: othersKeptText(all.length - found.length),
     })
     setOpen(true)
     return new Promise((resolve) => {
@@ -107,6 +115,7 @@ export function useReminderDeleteGuard() {
       title={asking?.title ?? ''}
       plural={asking?.plural ?? false}
       term={asking?.term ?? ''}
+      othersNote={asking?.othersNote ?? null}
       onKeep={() => finish({ proceed: true, choice: 'keep' })}
       onDelete={() => finish({ proceed: true, choice: 'delete' })}
       onCancel={() => finish({ proceed: false, choice: null })}

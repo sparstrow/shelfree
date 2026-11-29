@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { sectionLabels } from './helpers/sections'
 
 test.describe('Customer profile', () => {
   test.beforeEach(async ({ page }) => {
@@ -14,8 +15,8 @@ test.describe('Customer profile', () => {
     await expect(header.getByText('CUS00002', { exact: true })).toBeVisible()
     await expect(header.getByText('Active', { exact: true })).toBeVisible()
 
-    const tabs = page.getByRole('tablist', { name: 'Customer sections' }).getByRole('tab')
-    await expect(tabs).toHaveText([
+    // The strip shows what fits; the rest sit under More, in the same order.
+    expect(await sectionLabels(page, 'Customer sections')).toEqual([
       'Overview',
       'Billing & address',
       'Sales prices',
@@ -26,7 +27,7 @@ test.describe('Customer profile', () => {
       'Documents',
       'Contacts',
       'Credit & risk',
-      /^Reminders/, // the opt-in tab the Reminders feature appends (with an open-count badge when there is one)
+      'Reminders', // the opt-in tab the Reminders feature appends
     ])
     await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('region', { name: 'Details' })).toContainText('NET 15')

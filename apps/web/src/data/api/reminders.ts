@@ -7,7 +7,7 @@
  * from the request. Visibility lives HERE and not in the screens, so the backend swap keeps it: lists return
  * only reminders the actor owns or is assigned, and a record's panel returns every reminder on the record
  * with the notes removed for people who are neither (admins included). Business rules are the pure
- * functions in `domain/reminders.ts`. Times are wall-clock strings (`toLocalStamp`).
+ * functions in `domain/reminders.ts`. Times are wall-clock strings in the workspace time zone (`workspaceNow`).
  */
 import type { Reminder, ReminderRepeat } from '@/data/schemas'
 import { numberSequenceSchema } from '@/data/schemas'
@@ -27,7 +27,6 @@ import {
   remindersOn,
   reopen,
   snooze,
-  toLocalStamp,
   toMinute,
   validateReminder,
   withNotesAccess,
@@ -41,6 +40,7 @@ import {
 import { CommandError, issueNumber } from './commands'
 import { type CollectionName, api } from './index'
 import { settingsApi } from './settings'
+import { workspaceNow } from '@/lib/workspace-clock'
 
 /** A refused save: `errors` maps a field (`entityNo`, `dueAt`, `notes`, `assigneeId`, `delivery`, `repeatUntil`) to its message. */
 export class ReminderError extends CommandError {
@@ -55,7 +55,7 @@ export class ReminderError extends CommandError {
 /** The fields a person fills in when creating or editing a reminder. */
 export type ReminderInput = Omit<ReminderDraft, 'orphanedAt'>
 
-const nowStamp = (): Stamp => toLocalStamp(new Date())
+const nowStamp = (): Stamp => workspaceNow()
 
 /** Number series for reminders from an older browser store may be missing: add the default one. */
 async function ensureSeries(): Promise<void> {
@@ -289,25 +289,34 @@ export const remindersApi = {
 
   /**
    * The open and snoozed reminders (not orphaned) on any of these records — what the delete dialog counts.
-   * Not filtered by owner: the person deleting the record decides for everyone's reminders, but only the
-   * number and record come back, never the notes. `GET /reminders?entity_type=&entity_no[]=&open=true`.
+   * `yours` marks the ones the actor may change (`canEdit`); only those are decided by the delete question, the
+   * rest always stay, orphaned. Only the number and record come back, never the notes.
+   * `GET /reminders?entity_type=&entity_no[]=&open=true`.
    */
-  openOn: async (entityType: string, entityNos: readonly string[]): Promise<{ no: string; entityNo: string }[]> => {
+  openOn: async (
+    actor: ReminderActor,
+    entityType: string,
+    entityNos: readonly string[],
+  ): Promise<{ no: string; entityNo: string; yours: boolean }[]> => {
     const all = await api.reminders.list()
-    return entityNos.flatMap((entityNo) => openRemindersFor(all, entityType, entityNo).map((r) => ({ no: r.no, entityNo })))
+    return entityNos.flatMap((entityNo) =>
+      openRemindersFor(all, entityType, entityNo).map((r) => ({ no: r.no, entityNo, yours: canEdit(r, actor) })),
+    )
   },
 
   /**
-   * The record is being deleted and its open reminders go with it; done ones stay as orphaned history.
-   * Returns the removed rows and the done rows as they were before; Undo is `restore([...removed, ...orphanedBefore])`.
+   * The record is being deleted and the actor's open reminders on it go with it (`canEdit`); other people's open
+   * reminders and done ones stay as orphaned history. Returns the removed rows and the orphaned rows as they were
+   * before; Undo is `restore([...removed, ...orphanedBefore])`.
    */
   removeFor: async (
+    actor: ReminderActor,
     entityType: string,
     entityNo: string,
     now: Stamp = nowStamp(),
   ): Promise<{ removed: Reminder[]; orphanedBefore: Reminder[] }> => {
     const all = await api.reminders.list()
-    const { remove, orphan } = cascadeOnDelete(all, entityType, entityNo, now)
+    const { remove, orphan } = cascadeOnDelete(all, entityType, entityNo, now, actor)
     const orphanedBefore = orphan.map((o) => all.find((r) => r.no === o.no) as Reminder)
     for (const r of remove) await api.reminders.remove(r.no)
     if (orphan.length) await api.reminders.upsertMany(orphan)

@@ -7,7 +7,7 @@
  * Time. Every date-time is a wall-clock string in the workspace's time zone — `YYYY-MM-DDTHH:mm`, optionally
  * `:ss` (see `data/schemas/reminder.ts`). They compare as text and are converted to milliseconds only to take
  * differences (a timer) or to add days / minutes, always as plain wall-clock arithmetic. A caller turns the
- * browser clock into `now` with `toLocalStamp(new Date())`.
+ * clock into `now` with `workspaceNow()` (`lib/workspace-clock.ts`, the workspace zone) — `toZoneStamp` here.
  */
 import type {
   Reminder,
@@ -112,6 +112,36 @@ function msToStamp(ms: number, seconds = false): Stamp {
 /** The wall-clock stamp for a `Date` in the browser's local time: `YYYY-MM-DDTHH:mm:ss`. */
 export function toLocalStamp(d: Date): Stamp {
   return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
+/** The IANA zone of a Regional & format option: `'Asia/Kolkata (IST)'` → `'Asia/Kolkata'`. */
+export function zoneId(option: string | null | undefined): string {
+  return String(option ?? '').replace(/\s*\(.*\)\s*$/, '').trim()
+}
+
+/**
+ * The wall-clock stamp for a `Date` in a time zone (an IANA id or a Regional & format option). Reminder times are
+ * wall-clock in the workspace zone, so "now" must be too. An unknown zone falls back to the browser's clock.
+ */
+export function toZoneStamp(d: Date, zone: string | null | undefined): Stamp {
+  const timeZone = zoneId(zone)
+  if (!timeZone) return toLocalStamp(d)
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(d)
+    const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '00'
+    return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}`
+  } catch {
+    return toLocalStamp(d)
+  }
 }
 
 /** `YYYY-MM-DDTHH:mm` (minute precision) of any stamp. */
@@ -493,21 +523,35 @@ export function orphanOnDelete(list: readonly Reminder[], entityType: string, en
 }
 
 /**
- * Delete reminders with the record: the open and snoozed ones are removed (`remove`), the done ones always
- * stay as orphaned history (`orphan`, rows to write back).
+ * Delete reminders with the record. The open and snoozed ones the person deleting may change (`canEdit`: their own,
+ * assigned to them, or any for an admin) are removed (`remove`). Everyone else's open reminders are never decided
+ * for them: they stay, orphaned, like done ones, which always stay as history (`orphan`, rows to write back).
  */
 export function cascadeOnDelete(
   list: readonly Reminder[],
   entityType: string,
   entityNo: string,
   now: Stamp,
+  actor: ReminderActor,
 ): { remove: Reminder[]; orphan: Reminder[] } {
   const open = openRemindersFor(list, entityType, entityNo)
-  const done = list.filter((r) => onRecord(r, entityType, entityNo) && r.status === 'done' && !r.orphanedAt)
+  const remove = open.filter((r) => canEdit(r, actor))
+  const kept = list.filter((r) => onRecord(r, entityType, entityNo) && !r.orphanedAt && !remove.includes(r))
   return {
-    remove: open,
-    orphan: done.map((r) => ({ ...r, orphanedAt: now, updatedAt: now })),
+    remove,
+    orphan: kept.map((r) => ({ ...r, orphanedAt: now, updatedAt: now })),
   }
+}
+
+/**
+ * The delete question asks only about the open reminders the person may change; the rest stay, orphaned. With
+ * `others` > 0 the dialog adds `1 reminder of other people's stays, marked deleted.`
+ */
+export function othersKeptText(others: number): string | null {
+  if (others <= 0) return null
+  return others === 1
+    ? "1 reminder of other people's stays, marked deleted."
+    : `${others} reminders of other people's stay, marked deleted.`
 }
 
 /** The delete dialog's question: `PO00051 has 1 open reminder. What should happen to it?` */

@@ -17,7 +17,7 @@ export function ReminderStatus({
   className,
 }: {
   reminder: Pick<Reminder, 'status' | 'dueAt' | 'snoozedUntil'>
-  /** Wall-clock stamp (`toLocalStamp(new Date())`). */
+  /** Wall-clock stamp (`workspaceNow()`, workspace time zone). */
   now: string
   className?: string
 }) {

@@ -168,12 +168,16 @@ export function useOrphanReminders() {
   })
 }
 
-/** Record delete, *Delete with <record>*: remove its open reminders, orphan the done ones. Resolves with what Undo needs. */
+/**
+ * Record delete, *Delete with <record>*: remove the open reminders the signed-in person may change; other people's
+ * and done ones stay, orphaned. Resolves with what Undo needs.
+ */
 export function useRemoveRemindersFor() {
   const invalidate = useInvalidate()
+  const actor = useReminderActor()
   return useMutation({
     mutationFn: ({ entityType, entityNo }: { entityType: string; entityNo: string }) =>
-      remindersApi.removeFor(entityType, entityNo),
+      remindersApi.removeFor(needActor(actor), entityType, entityNo),
     onSuccess: invalidate,
   })
 }
@@ -189,8 +193,10 @@ export function useRestoreReminders() {
 
 /**
  * Which of these records still have open (or snoozed) reminders — the delete dialog's count. A plain async
- * function, not a query: it must be fresh at the moment of deleting. Returns `{ no, entityNo }` rows, no notes.
+ * function, not a query: it must be fresh at the moment of deleting. Returns `{ no, entityNo, yours }` rows, no notes
+ * (`yours` = the signed-in person may change it, so the delete question decides for it).
  */
 export function useOpenRemindersOn() {
-  return (entityType: string, entityNos: readonly string[]) => remindersApi.openOn(entityType, entityNos)
+  const actor = useReminderActor()
+  return (entityType: string, entityNos: readonly string[]) => remindersApi.openOn(needActor(actor), entityType, entityNos)
 }

@@ -240,7 +240,7 @@ describe('when the linked record is deleted', () => {
 
   it('Delete with the record: open and snoozed go, done stays orphaned, and Undo brings it all back', async () => {
     const { open, snoozed, done } = await setup()
-    const result = await remindersApi.removeFor('purchaseOrder', 'PO00001', '2026-12-03T12:00:00')
+    const result = await remindersApi.removeFor(kavitha, 'purchaseOrder', 'PO00001', '2026-12-03T12:00:00')
     expect(result.removed.map((r) => r.no).sort()).toEqual([open.no, snoozed.no].sort())
     expect(await api.reminders.get(open.no)).toBeNull()
     expect(await api.reminders.get(snoozed.no)).toBeNull()
@@ -253,14 +253,27 @@ describe('when the linked record is deleted', () => {
 
   it('openOn counts open and snoozed reminders on the given records, without notes', async () => {
     const { open, snoozed } = await setup()
-    const found = await remindersApi.openOn('purchaseOrder', ['PO00001', 'PO00009'])
+    const found = await remindersApi.openOn(kavitha, 'purchaseOrder', ['PO00001', 'PO00009'])
     expect(found.map((r) => r.no).sort()).toEqual([open.no, snoozed.no].sort())
-    expect(found.every((r) => r.entityNo === 'PO00001' && !('notes' in r))).toBe(true)
-    expect(await remindersApi.openOn('vendor', ['PO00001'])).toEqual([])
+    expect(found.every((r) => r.entityNo === 'PO00001' && r.yours && !('notes' in r))).toBe(true)
+    expect(await remindersApi.openOn(kavitha, 'vendor', ['PO00001'])).toEqual([])
+  })
+
+  it('openOn marks other people’s reminders, and Delete with the record keeps them, orphaned', async () => {
+    const { open } = await setup()
+    const theirs = await remindersApi.create(murugan, input({ assigneeId: murugan.id }), NOW)
+    const found = await remindersApi.openOn(kavitha, 'purchaseOrder', ['PO00001'])
+    expect(found.find((r) => r.no === theirs.no)?.yours).toBe(false)
+    expect(found.find((r) => r.no === open.no)?.yours).toBe(true)
+    const result = await remindersApi.removeFor(kavitha, 'purchaseOrder', 'PO00001', '2026-12-03T12:00:00')
+    expect(result.removed.map((r) => r.no)).not.toContain(theirs.no)
+    expect((await api.reminders.get(theirs.no))?.orphanedAt).toBe('2026-12-03T12:00:00')
+    await remindersApi.restore([...result.removed, ...result.orphanedBefore])
+    expect((await api.reminders.get(theirs.no))?.orphanedAt).toBeNull()
   })
 
   it('does nothing when the record has no reminders', async () => {
     expect(await remindersApi.orphanFor('purchaseOrder', 'PO00009')).toEqual([])
-    expect(await remindersApi.removeFor('purchaseOrder', 'PO00009')).toEqual({ removed: [], orphanedBefore: [] })
+    expect(await remindersApi.removeFor(kavitha, 'purchaseOrder', 'PO00009')).toEqual({ removed: [], orphanedBefore: [] })
   })
 })

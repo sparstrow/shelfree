@@ -170,4 +170,32 @@ test.describe('People ▸ Users & Employees', () => {
     await expect(page.getByText('1 employee set to On leave')).toBeVisible()
     await page.locator('.cn-toast', { hasText: '1 employee set to On leave' }).getByRole('button', { name: 'Undo' }).click()
   })
+
+  test('Employees: bulk delete is the List template’s — referenced employees are skipped, Undo restores', async ({ page }) => {
+    await page.goto('/people/employees')
+    await expect(page.getByText('Showing 1–20 of 21 employees')).toBeVisible()
+
+    await page.getByRole('button', { name: 'New employee' }).click()
+    const newDrawer = page.getByRole('complementary', { name: 'New employee' })
+    await newDrawer.getByLabel('Full name', { exact: true }).fill('Arjun Subramaniam')
+    await newDrawer.getByLabel('Job title', { exact: true }).fill('Kiln Technician')
+    await newDrawer.getByLabel('Email', { exact: true }).fill('arjun.subramaniam@kanalora.example')
+    await newDrawer.getByRole('button', { name: 'Create employee' }).click()
+    await expect(page.getByText('Showing 1–20 of 22 employees')).toBeVisible()
+
+    // Both on one page: EMP00001 (Karthik Subramaniam) is referenced (manager, user account…), so it is skipped.
+    await page.getByPlaceholder(/Search all columns/).fill('Subramaniam')
+    await page.getByRole('checkbox', { name: 'Select EMP00001' }).click()
+    await page.getByRole('checkbox', { name: 'Select EMP00022' }).click()
+    await page.getByRole('button', { name: 'Delete 1 of 2' }).click()
+    const confirm = page.getByRole('dialog')
+    await expect(confirm).toContainText('1 skipped')
+    await confirm.getByRole('button', { name: /^Delete 1 employee/ }).click()
+    const grid = page.getByRole('grid', { name: 'employees' })
+    await expect(grid.getByText('EMP00022')).toHaveCount(0)
+    await expect(grid.getByText('EMP00001')).toBeVisible()
+
+    await page.locator('.cn-toast', { hasText: '1 employee deleted' }).getByRole('button', { name: 'Undo' }).click()
+    await expect(grid.getByText('EMP00022')).toBeVisible()
+  })
 })

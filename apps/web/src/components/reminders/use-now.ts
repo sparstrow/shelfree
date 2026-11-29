@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
-import { toLocalStamp } from '@/domain/reminders'
+import { workspaceNow } from '@/lib/workspace-clock'
+
 
 /**
  * The current wall-clock stamp, refreshed every `intervalMs` (default 30 s) and when the tab becomes visible
  * again — so "Overdue" appears on its own while a page stays open.
  */
 export function useNowStamp(intervalMs = 30_000): string {
-  const [now, setNow] = useState(() => toLocalStamp(new Date()))
+  const [now, setNow] = useState(() => workspaceNow())
   useEffect(() => {
-    const tick = () => setNow(toLocalStamp(new Date()))
+    const tick = () => setNow(workspaceNow())
     const id = window.setInterval(tick, intervalMs)
     document.addEventListener('visibilitychange', tick)
     return () => {

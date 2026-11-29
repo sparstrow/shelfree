@@ -1,12 +1,9 @@
 import { getRouteApi } from '@tanstack/react-router'
-import { CheckCircle2, PauseCircle, RotateCcw, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { CheckCircle2, PauseCircle, RotateCcw } from 'lucide-react'
+import { useMemo } from 'react'
 import { toast } from 'sonner'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { type ListAction, type ListBulkAction, ListPage } from '@/components/list-page/ListPage'
 import type { EditorField } from '@/components/record-fields/model'
-import { type ReminderDeleteChoice, useReminderDeleteGuard } from '@/components/reminders/use-reminder-delete'
-import { useRemindersOn } from '@/components/reminders/use-reminders-on'
 import { useList, useRemove, useUpsert } from '@/data/queries'
 import { useMe } from '@/data/queries/session'
 import type { Employee } from '@/data/schemas'
@@ -57,15 +54,6 @@ export function EmployeesPage({ initialActiveId = null }: { initialActiveId?: st
   const me = useMe()
   const save = useUpsert('employees')
   const del = useRemove('employees')
-  const [bulkDeleting, setBulkDeleting] = useState<{
-    rows: Employee[]
-    clearSelection: () => void
-    choice: ReminderDeleteChoice | null
-  } | null>(null)
-  // This page keeps its own bulk delete (it skips employees other records reference), so the open-reminders
-  // question for the selection is asked here, with the same guard `ListPage` uses for its delete.
-  const remindersOn = useRemindersOn()
-  const reminderGuard = useReminderDeleteGuard()
 
   const empNames = useMemo(() => new Map((employees.data ?? []).map((e) => [e.id, e.name])), [employees.data])
   const dataset = useMemo(() => makeEmployeesDataset(empNames), [empNames])
@@ -228,127 +216,69 @@ export function EmployeesPage({ initialActiveId = null }: { initialActiveId?: st
       when: (rows) => rows.some((r) => r.status !== 'On leave'),
       run: (rows, { clearSelection }) => runBulkStatus(rows, 'On leave', clearSelection),
     },
-    {
-      label: 'Delete',
-      icon: Trash2,
-      danger: true,
-      run: async (rows, { clearSelection }) => {
-        const deletable = rows.filter((row) => !employeeDeleteBlocked(row, deleteRefs))
-        const answer = remindersOn
-          ? await reminderGuard.ask({ entityType: 'employee', nos: deletable.map((e) => e.id), nounPlural: 'employees' })
-          : { proceed: true, choice: null }
-        if (answer.proceed) setBulkDeleting({ rows, clearSelection, choice: answer.choice })
-      },
-    },
   ]
 
-  const confirmBulkDelete = async () => {
-    if (!bulkDeleting) return
-    const { rows: selectedRows, clearSelection, choice } = bulkDeleting
-    setBulkDeleting(null)
-    const deletable: Employee[] = []
-    const reasons: string[] = []
-    for (const row of selectedRows) {
-      const reason = employeeDeleteBlocked(row, deleteRefs)
-      if (reason) reasons.push(reason)
-      else deletable.push(row)
-    }
-    if (deletable.length === 0) {
-      toast.error('Delete refused', { description: reasons[0] ?? 'Selected employees are referenced by active records.' })
-      return
-    }
-    try {
-      await Promise.all(deletable.map((row) => del.mutateAsync(row.id)))
-    } catch {
-      toast.error('Could not delete selected employees', { description: 'Check your connection and try again.' })
-      return
-    }
-    clearSelection()
-    const undoReminders = remindersOn
-      ? await reminderGuard.apply({ entityType: 'employee', nos: deletable.map((e) => e.id) }, choice)
-      : undefined
-    toast(`${deletable.length} ${deletable.length === 1 ? 'employee' : 'employees'} deleted`, {
-      description: reasons.length > 0 ? `${reasons.length} referenced employee${reasons.length === 1 ? '' : 's'} skipped.` : undefined,
-      action: {
-        label: 'Undo',
-        onClick: () => {
-          void Promise.all(deletable.map((prev) => save.mutateAsync(prev)))
-          undoReminders?.()
-        },
-      },
-    })
-  }
-
   return (
-    <>
-      <ListPage<Employee>
-        dataset={dataset}
-        reminders={{ entityType: 'employee', label: (e) => e.name }}
-        rows={employees.data}
-        isLoading={employees.isLoading}
-        error={employees.error}
-        onRefresh={() => employees.refetch()}
-        initialActiveId={initialActiveId ?? sel ?? null}
-        actions={actions}
-        bulkActions={bulkActions}
-        remove={{
-          blockedReason: (e) => employeeDeleteBlocked(e, deleteRefs),
-          describe: (e) => `${e.id} · ${e.name}`,
-          note: 'This removes the employee directory entry.',
-          run: (e) => del.mutateAsync(e.id),
-          undo: (e) => void save.mutateAsync(e),
-        }}
-        editor={{
-          blank: (rows) => blankEmployee(rows, defaultLocation),
-          normalize: normalizeEmployee,
-          validate: (draft, others) => {
-            const existing = (employees.data ?? []).find((e) => e.id === draft.id) ?? null
-            return validateEmployee(draft, others, { existing })
-          },
-          save: (record) => save.mutateAsync(record),
-          label: (e) => `${e.id} · ${e.name}`,
-          fields: (draft) => fields(draft),
-          view: (e) => {
-            const linkedUser = (users.data ?? []).find((u) => u.empId === e.id)
-            return {
-              no: e.id,
-              status: e.status,
-              tags: e.type === 'Contractor' && e.status !== 'Contractor' ? ['Contractor'] : [],
-              title: e.name,
-              subtitle: `${e.title} · ${e.location}`,
-              stats: [
-                { value: e.dept, label: 'Department' },
-                { value: formatTenure(e.joinDate), label: 'Tenure' },
-                { value: e.type, label: 'Type' },
-              ],
-              notice:
-                e.status === 'Terminated'
-                  ? 'Terminated employee — kept for historical audit.'
-                  : e.status === 'On leave'
-                    ? 'Currently on leave.'
-                    : undefined,
-              facts: [
-                { k: 'Tenure', v: formatTenure(e.joinDate) },
-                { k: 'App account', v: linkedUser ? `${linkedUser.id} · ${linkedUser.role} (${linkedUser.status})` : 'No app account' },
-              ],
-            }
-          },
-          extra: (e) => {
-            const reports = (employees.data ?? []).filter((r) => r.managerId === e.id)
-            return <DirectReportsSection reports={reports} />
-          },
-        }}
-      />
-      {remindersOn && reminderGuard.dialog}
-      <ConfirmDialog
-        open={!!bulkDeleting}
-        danger
-        title={`Delete ${bulkDeleting?.rows.length ?? 0} selected employees?`}
-        description="Unreferenced employees will be removed from the directory. Employees still linked to orders, warehouses, reports, or user accounts will be skipped. You can undo right after deleting."
-        confirmLabel="Delete selected"
-        onConfirm={confirmBulkDelete}
-        onCancel={() => setBulkDeleting(null)}
-      />
-    </>
+    <ListPage<Employee>
+      dataset={dataset}
+      reminders={{ entityType: 'employee', label: (e) => e.name }}
+      rows={employees.data}
+      isLoading={employees.isLoading}
+      error={employees.error}
+      onRefresh={() => employees.refetch()}
+      initialActiveId={initialActiveId ?? sel ?? null}
+      actions={actions}
+      bulkActions={bulkActions}
+      // Bulk delete is the template's: referenced employees are skipped with the reason (`remove.blockedReason`),
+      // and the open-reminders question covers the selection.
+      bulkDelete
+      remove={{
+        blockedReason: (e) => employeeDeleteBlocked(e, deleteRefs),
+        describe: (e) => `${e.id} · ${e.name}`,
+        note: 'This removes the employee directory entry.',
+        run: (e) => del.mutateAsync(e.id),
+        undo: (e) => void save.mutateAsync(e),
+      }}
+      editor={{
+        blank: (rows) => blankEmployee(rows, defaultLocation),
+        normalize: normalizeEmployee,
+        validate: (draft, others) => {
+          const existing = (employees.data ?? []).find((e) => e.id === draft.id) ?? null
+          return validateEmployee(draft, others, { existing })
+        },
+        save: (record) => save.mutateAsync(record),
+        label: (e) => `${e.id} · ${e.name}`,
+        fields: (draft) => fields(draft),
+        view: (e) => {
+          const linkedUser = (users.data ?? []).find((u) => u.empId === e.id)
+          return {
+            no: e.id,
+            status: e.status,
+            tags: e.type === 'Contractor' && e.status !== 'Contractor' ? ['Contractor'] : [],
+            title: e.name,
+            subtitle: `${e.title} · ${e.location}`,
+            stats: [
+              { value: e.dept, label: 'Department' },
+              { value: formatTenure(e.joinDate), label: 'Tenure' },
+              { value: e.type, label: 'Type' },
+            ],
+            notice:
+              e.status === 'Terminated'
+                ? 'Terminated employee — kept for historical audit.'
+                : e.status === 'On leave'
+                  ? 'Currently on leave.'
+                  : undefined,
+            facts: [
+              { k: 'Tenure', v: formatTenure(e.joinDate) },
+              { k: 'App account', v: linkedUser ? `${linkedUser.id} · ${linkedUser.role} (${linkedUser.status})` : 'No app account' },
+            ],
+          }
+        },
+        extra: (e) => {
+          const reports = (employees.data ?? []).filter((r) => r.managerId === e.id)
+          return <DirectReportsSection reports={reports} />
+        },
+      }}
+    />
   )
 }

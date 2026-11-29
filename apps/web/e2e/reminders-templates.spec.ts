@@ -74,11 +74,14 @@ test.describe('Reminders card on a document', () => {
 test.describe('Reminders tab on a record page', () => {
   test('vendor V00003 has a Reminders tab with a badge, and ?tab=reminders opens it', async ({ page }) => {
     await page.goto('/purchasing/vendors/V00003')
-    const tab = page.getByRole('tab', { name: /^Reminders/ })
-    await expect(tab).toBeVisible()
-    await expect(tab.locator('span')).toHaveText('1')
-    await tab.click()
+    // 11 tabs don't fit a 1440 px screen: Reminders sits under More, with its badge there.
+    await page.getByRole('button', { name: /^More sections/ }).click()
+    const item = page.getByRole('menuitem', { name: /^Reminders/ })
+    await expect(item).toContainText('1')
+    await item.click()
     await expect(page).toHaveURL(/tab=reminders/)
+    // The open tab always takes a place in the strip.
+    await expect(page.getByRole('tab', { name: /^Reminders/ })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('[data-reminders-panel="V00003"] [data-reminder="REM00007"]')).toBeVisible()
 
     await page.goto('/purchasing/vendors/V00003?tab=reminders')
@@ -87,7 +90,7 @@ test.describe('Reminders tab on a record page', () => {
 
   test('Shift + R works from any tab, but not while editing', async ({ page }) => {
     await page.goto('/purchasing/vendors/V00003')
-    await expect(page.getByRole('tab', { name: /^Reminders/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible()
     await page.locator('body').click({ position: { x: 5, y: 5 } })
     await page.keyboard.press('Shift+R')
     await expect(dialog(page).locator('[data-record-locked]')).toContainText('V00003')
@@ -106,7 +109,7 @@ test.describe('Reminders tab on a record page', () => {
     const panel = page.locator('[data-reminders-panel="V00003"]')
     await panel.getByRole('button', { name: 'Add reminder' }).click()
     await saveReminder(page, 'Ask about the carton lead time')
-    await expect(page.getByRole('tab', { name: /^Reminders/ }).locator('span')).toHaveText('2')
+    await expect(page.getByRole('tab', { name: /^Reminders/ }).locator('[data-tab-badge]')).toHaveText('2')
     await expect(panel).toContainText('Ask about the carton lead time')
   })
 })

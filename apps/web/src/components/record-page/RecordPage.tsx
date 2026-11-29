@@ -33,6 +33,7 @@ import { useRecordReminders } from '@/data/queries/reminders'
 import type { Tone } from '@/domain/status'
 import { isTypingTarget } from '@/lib/keyboard'
 import { cn } from '@/lib/utils'
+import { RecordTabStrip } from './RecordTabStrip'
 
 export interface RecordTab {
   id: string
@@ -303,12 +304,6 @@ export function RecordPage<R, D extends object>({
     }
   }
 
-  // A long tab strip scrolls sideways: bring the open tab into view (`?tab=reminders` on an 11-tab profile).
-  const activeTabId = activeTab?.id
-  useEffect(() => {
-    if (activeTabId) document.getElementById(`rp-tab-${activeTabId}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [activeTabId])
-
   // Entering edit focuses the first control that can be edited.
   useEffect(() => {
     if (editing) bodyRef.current?.querySelector<HTMLElement>(bodyControl)?.focus()
@@ -469,37 +464,7 @@ export function RecordPage<R, D extends object>({
           </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label={`${pageLabel} sections`}
-          className="flex flex-none items-center gap-5 overflow-x-auto border-b border-border px-6 pt-3"
-        >
-          {allTabs.map((t, i) => {
-            const active = i === tabIndex
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`rp-tab-${t.id}`}
-                aria-selected={active}
-                aria-controls="rp-panel"
-                tabIndex={active ? 0 : -1}
-                onClick={() => goToTab(t.id)}
-                title={i < 10 ? `${t.label} (${(i + 1) % 10})` : t.label}
-                className={cn(
-                  'relative inline-flex h-[38px] flex-none items-center gap-1.5 border-0 bg-transparent px-1 text-[13px] whitespace-nowrap transition-[color,transform] duration-[140ms] hover:-translate-y-px hover:text-foreground',
-                  active ? 'font-semibold text-foreground shadow-[inset_0_-2px_0_0_var(--primary)]' : 'font-medium text-muted-foreground',
-                )}
-              >
-                {t.label}
-                {t.badge !== undefined && (
-                  <span className="tnum rounded-full bg-muted px-[7px] py-px text-[11px] font-medium text-muted-foreground">{t.badge}</span>
-                )}
-              </button>
-            )
-          })}
-        </div>
+        <RecordTabStrip tabs={allTabs} activeIndex={tabIndex} label={pageLabel} onSelect={goToTab} />
 
         <div ref={bodyRef} id="rp-panel" role="tabpanel" aria-labelledby={`rp-tab-${activeTab.id}`} className="min-h-0 flex-1 overflow-auto px-6 pt-5 pb-7">
           {formError && (
