@@ -65,6 +65,8 @@ test.describe('Sales prices (List prices + Customer prices + Price check)', () =
   test('Customer prices: seeded count, validation, scheduled/expired statuses, views, inline edit, and delete/undo', async ({
     page,
   }) => {
+    // A long journey across several full page loads (11–14 s alone): give it the slow budget (G-049).
+    test.slow()
     await page.goto('/sales/sales-prices')
     await page.getByRole('tab', { name: /Customer prices/ }).click()
     await expect(page.getByText('Showing 1–11 of 11 customer prices')).toBeVisible()
