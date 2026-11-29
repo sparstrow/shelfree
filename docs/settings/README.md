@@ -109,6 +109,8 @@ passes none and shows a Module column.
   frame scrolls to the element marked `data-setting-row="<rowKey>"` and highlights it for about 2 s. Form
   sections mark every row (key) and group (group id). List sections do not mark rows, so a row hit in a list
   section only opens the section.
+- **Group headings** in the left list (WORKSPACE, MODULES, SHARED LISTS, PERSONAL) are upper case, bold and in the
+  full foreground colour, so they read as headings against the grey section links (changed 2026-11-29).
 - **Phones:** the left list becomes a grouped select (`optgroup` per area) above the section.
 - **States:** loading skeleton, error with "Try again", "not moved yet", "no access" (see below), not found.
 - **Read-only line:** a quiet "View only — ask an admin to change these settings." under the title.

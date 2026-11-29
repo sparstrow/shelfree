@@ -55,7 +55,7 @@ const itemClass =
   'flex h-8 items-center rounded-lg border-0 bg-transparent px-[10px] text-[13px] font-medium text-muted-foreground no-underline transition-[background-color,color,transform] duration-[140ms] hover:translate-x-px hover:bg-tint-12 hover:text-foreground aria-[current=page]:bg-row-sel aria-[current=page]:text-foreground'
 
 const groupHeadClass =
-  'px-[10px] pb-1 text-[10.5px] font-semibold tracking-[0.08em] text-muted-foreground uppercase'
+  'px-[10px] pb-1 text-[11.5px] font-bold tracking-[0.08em] text-foreground uppercase'
 
 interface NavTarget {
   area: SettingsArea
