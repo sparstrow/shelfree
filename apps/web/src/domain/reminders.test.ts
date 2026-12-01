@@ -5,6 +5,7 @@ import {
   REMINDER_SETTINGS_DEFAULTS,
   batchForToast,
   bulkDeleteDialogText,
+  calendarTone,
   canAssignTo,
   canEdit,
   canSeeNotes,
@@ -19,12 +20,14 @@ import {
   isOverdue,
   nextDueAt,
   nextDueTimer,
+  occurrencesInRange,
   openRemindersFor,
   orphanOnDelete,
   remindersForView,
   remindersOn,
   reminderDeliveryFromChannel,
   reopen,
+  reschedule,
   resolveDefaultTime,
   resolveSnooze,
   snooze,
@@ -34,6 +37,7 @@ import {
   zoneId,
   validateReminder,
   withNotesAccess,
+  worstTone,
 } from './reminders'
 
 const KAVITHA = 'USR00007'
@@ -595,5 +599,114 @@ describe('deleting a linked record', () => {
     expect(bulkDeleteDialogText(['PO00051', 'PO00052', 'PO00053'], 5, 'purchase orders')).toBe(
       '3 purchase orders have 5 open reminders. What should happen to them?',
     )
+  })
+})
+
+describe('occurrencesInRange', () => {
+  it('returns nothing for non-repeating or done reminders', () => {
+    expect(occurrencesInRange(rem({ repeat: 'never', dueAt: '2026-12-01T09:00' }), '2026-12-01', '2026-12-31')).toEqual([])
+    expect(occurrencesInRange(rem({ repeat: 'daily', status: 'done', dueAt: '2026-12-01T09:00' }), '2026-12-01', '2026-12-31')).toEqual([])
+  })
+
+  it('projects daily and weekly occurrences inside [from, to], excluding the current one', () => {
+    const daily = rem({ repeat: 'daily', dueAt: '2026-12-01T09:00' })
+    expect(occurrencesInRange(daily, '2026-12-01', '2026-12-04')).toEqual([
+      '2026-12-02T09:00',
+      '2026-12-03T09:00',
+      '2026-12-04T09:00',
+    ])
+
+    const weekly = rem({ repeat: 'weekly', dueAt: '2026-12-01T10:30' })
+    expect(occurrencesInRange(weekly, '2026-12-10', '2026-12-29')).toEqual([
+      '2026-12-15T10:30',
+      '2026-12-22T10:30',
+      '2026-12-29T10:30',
+    ])
+  })
+
+  it('steps from dueAt even while snoozed and holds the month-end clamp from the original dueAt', () => {
+    const snoozedWeekly = rem({
+      repeat: 'weekly',
+      dueAt: '2026-12-01T09:00',
+      status: 'snoozed',
+      snoozedUntil: '2026-12-03T11:00',
+    })
+    expect(occurrencesInRange(snoozedWeekly, '2026-12-01', '2026-12-16')).toEqual([
+      '2026-12-08T09:00',
+      '2026-12-15T09:00',
+    ])
+
+    const monthEnd = rem({ repeat: 'monthly', dueAt: '2026-01-31T09:00' })
+    expect(occurrencesInRange(monthEnd, '2026-01-01', '2026-05-01')).toEqual([
+      '2026-02-28T09:00',
+      '2026-03-31T09:00',
+      '2026-04-30T09:00',
+    ])
+  })
+
+  it('stops at repeatUntil (inclusive) and enforces the cap (default 62)', () => {
+    const bounded = rem({ repeat: 'daily', dueAt: '2026-12-01T09:00', repeatUntil: '2026-12-03' })
+    expect(occurrencesInRange(bounded, '2026-12-01', '2026-12-31')).toEqual([
+      '2026-12-02T09:00',
+      '2026-12-03T09:00',
+    ])
+
+    const daily = rem({ repeat: 'daily', dueAt: '2026-12-01T09:00' })
+    expect(occurrencesInRange(daily, '2026-12-01', '2027-12-31')).toHaveLength(62)
+    expect(occurrencesInRange(daily, '2026-12-01', '2027-12-31', 4)).toEqual([
+      '2026-12-02T09:00',
+      '2026-12-03T09:00',
+      '2026-12-04T09:00',
+      '2026-12-05T09:00',
+    ])
+  })
+})
+
+describe('reschedule', () => {
+  it('moves dueAt, clears snooze and firedAt, and drops seconds', () => {
+    const snoozed = rem({
+      status: 'snoozed',
+      dueAt: '2026-12-03T10:00',
+      snoozedUntil: '2026-12-04T09:00',
+      firedAt: '2026-12-03T10:00:05',
+    })
+    const moved = reschedule(snoozed, '2026-12-06T14:30:45', '2026-12-03T11:00:00')
+    expect(moved).toMatchObject({
+      dueAt: '2026-12-06T14:30',
+      status: 'open',
+      snoozedUntil: null,
+      firedAt: null,
+      updatedAt: '2026-12-03T11:00:00',
+    })
+  })
+
+  it('refuses a done reminder', () => {
+    expect(() => reschedule(rem({ status: 'done' }), '2026-12-06T10:00', '2026-12-03T11:00:00')).toThrow('can’t be moved')
+    expect(() => reschedule(rem({ status: 'done' }), '2026-12-06T10:00', '2026-12-03T11:00:00')).toThrow('A done reminder can’t be moved.')
+  })
+})
+
+describe('calendarTone and worstTone', () => {
+  const now = '2026-12-03T10:00'
+
+  it('maps each reminder state to its calendar tone', () => {
+    expect(calendarTone(rem({ status: 'done', dueAt: '2026-11-01T09:00' }), now)).toBe('done')
+    expect(calendarTone(rem({ status: 'open', dueAt: '2026-12-03T09:59' }), now)).toBe('overdue')
+    expect(calendarTone(rem({ status: 'snoozed', dueAt: '2026-12-01T09:00', snoozedUntil: '2026-12-03T09:59' }), now)).toBe('overdue')
+    expect(calendarTone(rem({ status: 'snoozed', dueAt: '2026-12-01T09:00', snoozedUntil: '2026-12-03T10:00' }), now)).toBe('snoozed')
+    expect(calendarTone(rem({ status: 'open', dueAt: '2026-12-03T10:00' }), now)).toBe('open')
+  })
+
+  it('picks the worst tone in order overdue > open > snoozed > done, and null for empty', () => {
+    expect(worstTone([], now)).toBeNull()
+    const done = rem({ status: 'done', dueAt: '2026-11-01T09:00' })
+    const snoozed = rem({ status: 'snoozed', snoozedUntil: '2026-12-04T09:00' })
+    const open = rem({ status: 'open', dueAt: '2026-12-04T09:00' })
+    const overdue = rem({ status: 'open', dueAt: '2026-12-02T09:00' })
+
+    expect(worstTone([done], now)).toBe('done')
+    expect(worstTone([done, snoozed], now)).toBe('snoozed')
+    expect(worstTone([done, snoozed, open], now)).toBe('open')
+    expect(worstTone([done, snoozed, open, overdue], now)).toBe('overdue')
   })
 })

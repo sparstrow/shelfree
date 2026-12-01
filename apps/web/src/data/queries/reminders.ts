@@ -127,6 +127,16 @@ export function useSnoozeReminder() {
   })
 }
 
+/** Reschedule a reminder to a new due time (`YYYY-MM-DDTHH:mm`), clearing any snooze and `firedAt`. */
+export function useRescheduleReminder() {
+  const actor = useReminderActor()
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ no, dueAt }: { no: string; dueAt: Stamp }) => remindersApi.reschedule(needActor(actor), no, dueAt),
+    onSuccess: invalidate,
+  })
+}
+
 /** Mark done; a repeating reminder also yields `next`, the new occurrence. */
 export function useCompleteReminder() {
   const actor = useReminderActor()

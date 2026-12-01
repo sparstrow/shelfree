@@ -77,6 +77,10 @@ export const meSchema = z.object({
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
     .default('08:00'),
+  /** Reminders: which layout the Reminders page opens in (`list` or `calendar`). */
+  remindersLayout: z.enum(['list', 'calendar']).default('list'),
+  /** Reminders: which calendar scale opens by default (`month` or `week`). */
+  remindersScale: z.enum(['month', 'week']).default('month'),
   /** Language & region. '' = the workspace format (Settings ▸ Regional & format). */
   dateFmt: z.string(),
   numFmt: z.string(),
@@ -137,6 +141,8 @@ const ME: Me = {
   quietHoursOn: false,
   quietStart: '20:00',
   quietEnd: '08:00',
+  remindersLayout: 'list',
+  remindersScale: 'month',
   dateFmt: '',
   numFmt: '',
   // The prototype's default was Warehouse · Items but only ever applied Departments; the app opens on Purchase Orders.

@@ -375,6 +375,93 @@ export function reopen(r: Reminder, now: Stamp): Reminder {
   return { ...r, status: 'open', completedAt: null, completedBy: null, firedAt: null, updatedAt: now }
 }
 
+/**
+ * Move a reminder to a new due time (`YYYY-MM-DDTHH:mm`), clearing any active snooze (`status: 'open'`) and
+ * `firedAt` so it fires again at the new time. Refuses a done reminder.
+ */
+export function reschedule(r: Reminder, dueAt: Stamp, now: Stamp): Reminder {
+  if (r.status === 'done') throw new Error('A done reminder can’t be moved.')
+  if (Number.isNaN(stampMs(dueAt)) || !String(dueAt).includes('T')) {
+    throw new Error('Enter a date and time.')
+  }
+  return {
+    ...r,
+    dueAt: toMinute(dueAt),
+    status: 'open',
+    snoozedUntil: null,
+    firedAt: null,
+    updatedAt: now,
+  }
+}
+
+// ── Calendar ─────────────────────────────────────────────────────────────────
+
+/** Status tone of a reminder on a calendar chip or day dot. */
+export type CalendarTone = 'overdue' | 'open' | 'snoozed' | 'done'
+
+const CALENDAR_TONE_RANK: Readonly<Record<CalendarTone, number>> = {
+  overdue: 3,
+  open: 2,
+  snoozed: 1,
+  done: 0,
+}
+
+/**
+ * Projected future due stamps for a repeating reminder whose date falls within `[from, to]` (inclusive),
+ * excluding the current occurrence. Iterates `nextDueAt` from `r.dueAt` (independent of `snoozedUntil`), using
+ * `r.dueAt` as the series anchor so month-end clamps hold. Returns `[]` when `repeat === 'never'` or done, and
+ * stops past `to`, past `repeatUntil`, or at `cap` occurrences (default 62).
+ */
+export function occurrencesInRange(r: Reminder, from: string, to: string, cap = 62): string[] {
+  if (r.repeat === 'never' || r.status === 'done' || cap <= 0) return []
+  const fromDate = stampDate(from)
+  const toDate = stampDate(to)
+  if (!fromDate || !toDate || fromDate > toDate || Number.isNaN(stampMs(r.dueAt))) return []
+
+  const anchor = r.dueAt
+  const out: string[] = []
+  let cur: Pick<Reminder, 'dueAt' | 'repeat' | 'repeatUntil'> = {
+    dueAt: r.dueAt,
+    repeat: r.repeat,
+    repeatUntil: r.repeatUntil,
+  }
+
+  const maxSteps = 20_000
+  for (let step = 0; step < maxSteps && out.length < cap; step++) {
+    const next = nextDueAt(cur, anchor)
+    if (!next) break
+    const date = stampDate(next)
+    if (date > toDate) break
+    if (date >= fromDate) out.push(next)
+    cur = { ...cur, dueAt: next }
+  }
+  return out
+}
+
+/** Calendar tone for one reminder: `done`, `overdue` (derived), `snoozed`, else `open`. */
+export function calendarTone(r: Pick<Reminder, 'status' | 'dueAt' | 'snoozedUntil'>, now: Stamp): CalendarTone {
+  if (r.status === 'done') return 'done'
+  if (isOverdue(r, now)) return 'overdue'
+  if (r.status === 'snoozed') return 'snoozed'
+  return 'open'
+}
+
+/** Highest-priority tone in a list (`overdue > open > snoozed > done`), or `null` for an empty list. */
+export function worstTone(
+  list: readonly Pick<Reminder, 'status' | 'dueAt' | 'snoozedUntil'>[],
+  now: Stamp,
+): CalendarTone | null {
+  let best: CalendarTone | null = null
+  for (const r of list) {
+    const tone = calendarTone(r, now)
+    if (best === null || CALENDAR_TONE_RANK[tone] > CALENDAR_TONE_RANK[best]) {
+      best = tone
+      if (best === 'overdue') break
+    }
+  }
+  return best
+}
+
 // ── Who may see / change ─────────────────────────────────────────────────────
 
 /** Owner or assignee: the people who see a reminder's notes and have it in their lists. */

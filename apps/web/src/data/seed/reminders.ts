@@ -13,6 +13,11 @@
  *  - REM00008  owned by one colleague, assigned to another: Kavitha sees it on PO00001 as a private note
  *  - REM00009  Kavitha's, assigned to Deepa (shows under "Assigned by me"); delivery both
  *  - REM00010  mine, repeats monthly with an end date
+ *  - REM00011  mine, morning cluster (same slot as REM00012) — kiln batch check on PO00002 (Kailash Ceramics Works)
+ *  - REM00012  mine, morning cluster (same slot as REM00011) — confirm cone packs with Malaimayil Dhoop & Sambrani Works
+ *  - REM00013  mine, upcoming — Vinayaka Pooja Store Pournami order
+ *  - REM00014  mine, repeats monthly — monthly stock count of finished holders (ASH-TER-18)
+ *  - REM00015  mine, upcoming — review AO00001 Pournami build-ahead
  */
 import type { Reminder } from '@/data/schemas'
 import { resolveSnooze } from '@/domain/reminders'
@@ -175,6 +180,62 @@ export function seedReminders(now: Date = new Date()): Reminder[] {
       repeatUntil: date(200),
       createdAt: stamp(-12, '18:00'),
       updatedAt: stamp(-12, '18:00'),
+    },
+    {
+      ...base,
+      no: 'REM00011',
+      entityType: 'purchaseOrder',
+      entityNo: 'PO00002',
+      entityLabel: 'Kailash Ceramics Works',
+      notes: 'Kiln batch check — confirm second half of split lid & gasket delivery',
+      dueAt: at(7, '10:00'),
+      createdAt: stamp(-1, '10:15'),
+      updatedAt: stamp(-1, '10:15'),
+    },
+    {
+      ...base,
+      no: 'REM00012',
+      entityType: 'vendor',
+      entityNo: 'V00002',
+      entityLabel: 'Malaimayil Dhoop & Sambrani Works',
+      notes: 'Confirm bulk and 12-pack cone dispatch before Pournami',
+      dueAt: at(7, '10:00'),
+      createdAt: stamp(-1, '10:20'),
+      updatedAt: stamp(-1, '10:20'),
+    },
+    {
+      ...base,
+      no: 'REM00013',
+      entityType: 'customer',
+      entityNo: 'CUS00011',
+      entityLabel: 'Vinayaka Pooja Store',
+      notes: 'Check Pournami order quantities for terracotta and charcoal holders',
+      dueAt: at(10, '16:30'),
+      createdAt: stamp(-2, '14:10'),
+      updatedAt: stamp(-2, '14:10'),
+    },
+    {
+      ...base,
+      no: 'REM00014',
+      entityType: 'item',
+      entityNo: 'ASH-TER-18',
+      entityLabel: 'Arunachala Mountain Sambrani Holder, Terracotta',
+      notes: 'Monthly stock count of finished holders',
+      dueAt: at(4, '09:00'),
+      repeat: 'monthly',
+      createdAt: stamp(-4, '09:15'),
+      updatedAt: stamp(-4, '09:15'),
+    },
+    {
+      ...base,
+      no: 'REM00015',
+      entityType: 'assemblyOrder',
+      entityNo: 'AO00001',
+      entityLabel: 'Mountain Holder + 12 Dhoop Cones Combo, Pearl White',
+      notes: 'Review Pournami build-ahead output and component readiness',
+      dueAt: at(21, '11:00'),
+      createdAt: stamp(-1, '11:30'),
+      updatedAt: stamp(-1, '11:30'),
     },
   ]
 }

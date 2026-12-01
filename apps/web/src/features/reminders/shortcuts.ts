@@ -33,3 +33,9 @@ export const REMINDER_OPEN_SHORTCUT: ShortcutMeta = {
   shift: false,
   description: 'Open the record the active reminder is about',
 }
+
+export const REMINDER_LAYOUT_SHORTCUT: ShortcutMeta = {
+  key: 'l',
+  shift: false,
+  description: 'Switch between list and calendar',
+}

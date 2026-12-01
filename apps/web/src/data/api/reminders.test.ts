@@ -158,6 +158,26 @@ describe('update, snooze, complete, reopen', () => {
     expect(s).toMatchObject({ status: 'snoozed', snoozedUntil: '2026-12-03T11:30' })
   })
 
+  it('reschedules a snoozed or fired reminder back to open and refuses non-editors or done ones', async () => {
+    const r = await remindersApi.create(kavitha, input({ dueAt: '2026-12-03T09:00' }), NOW)
+    await remindersApi.markFired([r.no], '2026-12-03T09:00:05')
+    await remindersApi.snooze(kavitha, r.no, '2026-12-03T10:30', NOW)
+    const moved = await remindersApi.reschedule(kavitha, r.no, '2026-12-08T14:30:20', NOW)
+    expect(moved).toMatchObject({
+      dueAt: '2026-12-08T14:30',
+      status: 'open',
+      snoozedUntil: null,
+      firedAt: null,
+      updatedAt: NOW,
+    })
+
+    const others = await remindersApi.create(bhuvaneswari, input({ assigneeId: murugan.id }), NOW)
+    await expect(remindersApi.reschedule(kavitha, others.no, '2026-12-09T10:00', NOW)).rejects.toBeInstanceOf(ReminderError)
+
+    await remindersApi.complete(kavitha, moved.no, NOW)
+    await expect(remindersApi.reschedule(kavitha, moved.no, '2026-12-10T10:00', NOW)).rejects.toBeInstanceOf(ReminderError)
+  })
+
   it('complete on a weekly reminder writes two rows: the done one and the next occurrence', async () => {
     const first = await remindersApi.create(kavitha, input({ dueAt: '2026-12-01T10:30', repeat: 'weekly' }), NOW)
     const before = (await api.reminders.list()).length

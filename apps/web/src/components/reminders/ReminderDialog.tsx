@@ -49,6 +49,8 @@ export interface ReminderDialogProps {
   target?: ReminderDialogTarget
   /** Edit this reminder. Omit to create one. */
   reminder?: Reminder | ReminderRow
+  /** Initial due stamp (`YYYY-MM-DDTHH:mm`) used only when creating (e.g. from a calendar day or slot). */
+  initialDue?: string
   /** Called with the saved reminder, after the dialog has closed. */
   onSaved?: (reminder: Reminder) => void
 }
@@ -77,9 +79,10 @@ function fieldErrorsOf(e: unknown): Record<string, string> | null {
 /**
  * Create or edit a reminder. One dialog for every place a reminder starts: the Reminders page, a record's
  * Reminders panel, the *Add reminder…* menu on any list and the bell. Pass `target` to fix the record,
- * `reminder` to edit. Ctrl/Cmd+Enter saves, Esc closes and focus returns to where it was.
+ * `reminder` to edit, or `initialDue` to pre-fill the date and time when creating. Ctrl/Cmd+Enter saves,
+ * Esc closes and focus returns to where it was.
  */
-export function ReminderDialog({ open, onOpenChange, target, reminder, onSaved }: ReminderDialogProps) {
+export function ReminderDialog({ open, onOpenChange, target, reminder, initialDue, onSaved }: ReminderDialogProps) {
   const editing = !!reminder
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -94,13 +97,21 @@ export function ReminderDialog({ open, onOpenChange, target, reminder, onSaved }
             {editing ? `Change reminder ${reminder?.no}.` : 'Choose the record, when it is due and who it is for.'}
           </DialogDescription>
         </DialogHeader>
-        {open && <ReminderFormLoader onClose={() => onOpenChange(false)} target={target} reminder={reminder} onSaved={onSaved} />}
+        {open && (
+          <ReminderFormLoader
+            onClose={() => onOpenChange(false)}
+            target={target}
+            reminder={reminder}
+            initialDue={initialDue}
+            onSaved={onSaved}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
 }
 
-type BodyProps = Pick<ReminderDialogProps, 'target' | 'reminder' | 'onSaved'> & { onClose: () => void }
+type BodyProps = Pick<ReminderDialogProps, 'target' | 'reminder' | 'initialDue' | 'onSaved'> & { onClose: () => void }
 
 /** Waits for the signed-in user, the workspace rules and the people list, so the form starts with real defaults. */
 function ReminderFormLoader(props: BodyProps) {
@@ -157,6 +168,7 @@ function ReminderForm({
   users,
   target,
   reminder,
+  initialDue,
   onSaved,
   onClose,
 }: BodyProps & {
@@ -172,9 +184,16 @@ function ReminderForm({
   const [record, setRecord] = useState<RecordRef | null>(
     target ? { entityType: target.entityType, entityNo: target.entityNo } : editing ? { entityType: editing.entityType, entityNo: editing.entityNo } : null,
   )
-  const [date, setDate] = useState(() => (editing ? stampDate(editing.dueAt) : todayLocal()))
+  const initialStamp = !editing && initialDue && !Number.isNaN(stampMs(initialDue)) ? initialDue : undefined
+  const [date, setDate] = useState(() =>
+    editing ? stampDate(editing.dueAt) : initialStamp ? stampDate(initialStamp) : todayLocal(),
+  )
   const [time, setTime] = useState(() =>
-    editing ? editing.dueAt.slice(11, 16) : resolveDefaultTime(me.reminderDefaultTime, settings.defaultTime),
+    editing
+      ? editing.dueAt.slice(11, 16)
+      : initialStamp && initialStamp.length >= 16 && initialStamp[10] === 'T'
+        ? initialStamp.slice(11, 16)
+        : resolveDefaultTime(me.reminderDefaultTime, settings.defaultTime),
   )
   const [notes, setNotes] = useState(editing?.notes ?? '')
   const [assigneeId, setAssigneeId] = useState(editing?.assigneeId ?? actor.id)

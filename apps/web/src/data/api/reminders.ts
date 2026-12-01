@@ -26,6 +26,7 @@ import {
   remindersForView,
   remindersOn,
   reopen,
+  reschedule,
   snooze,
   toMinute,
   validateReminder,
@@ -220,6 +221,17 @@ export const remindersApi = {
       return await api.reminders.upsert(snooze(current, until, now))
     } catch (e) {
       throw e instanceof ReminderError ? e : new ReminderError(e instanceof Error ? e.message : 'Cannot snooze this reminder.')
+    }
+  },
+
+  /** `POST /reminders/:no/reschedule`. Moves the due time, clears snooze and `firedAt`; refuses done reminders. */
+  reschedule: async (actor: ReminderActor, no: string, dueAt: Stamp, now: Stamp = nowStamp()): Promise<Reminder> => {
+    const current = await load(no)
+    requireEdit(current, actor)
+    try {
+      return await api.reminders.upsert(reschedule(current, dueAt, now))
+    } catch (e) {
+      throw e instanceof ReminderError ? e : new ReminderError(e instanceof Error ? e.message : 'Cannot reschedule this reminder.')
     }
   },
 
