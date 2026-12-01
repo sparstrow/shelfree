@@ -10,7 +10,8 @@ ungated.
 ## Screens & states
 - **Page** `/settings/ws-regional` (area Workspace, owners and admins only; type form) — `SettingsSection` with three
   groups: *Currency & numbers* (Base currency, Number format), *Dates & time* (Time zone, Date format, Week starts on),
-  *Financial year* (Fiscal year starts). Quiet: no descriptions inline; ⓘ help on the page, each group and each row
+  *Financial year* (Fiscal year starts). **Week starts on** sets the first column of every calendar (`domain/calendar.ts`
+  `monthGrid` / `weekDays`; first reader: the Reminders calendar, 2026-11-30). Quiet: no descriptions inline; ⓘ help on the page, each group and each row
   (`features/settings/regional/help.ts`). Save / Discard bar, Ctrl+S, Esc, unsaved-changes guard come from the template.
 - Loading skeleton and error with *Try again* from the template. Read-only mode renders the values as text.
 

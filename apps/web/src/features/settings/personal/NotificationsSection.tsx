@@ -23,6 +23,8 @@ const KEYS = [
   'quietHoursOn',
   'quietStart',
   'quietEnd',
+  'remindersLayout',
+  'remindersScale',
 ] as const
 
 type Block = Pick<Me, (typeof KEYS)[number]>
@@ -127,6 +129,30 @@ export function NotificationsSection() {
               if (!end) return 'Enter a start and end time.'
               return optionalTimeError(end) ?? (end === d.quietStart.trim() ? quietHoursError({ start: end, end }) : null)
             },
+          },
+          {
+            key: 'remindersLayout',
+            label: 'Reminders opens in',
+            control: {
+              type: 'select',
+              options: [
+                { value: 'list', label: 'List' },
+                { value: 'calendar', label: 'Calendar' },
+              ],
+            },
+            default: 'list',
+          },
+          {
+            key: 'remindersScale',
+            label: 'Calendar shows',
+            control: {
+              type: 'select',
+              options: [
+                { value: 'month', label: 'Month' },
+                { value: 'week', label: 'Week' },
+              ],
+            },
+            default: 'month',
           },
         ],
       },

@@ -95,6 +95,22 @@ export const NOTIFICATIONS_HELP: HelpMap = {
     title: 'Quiet hours end',
     body: '24-hour time (HH:MM) your quiet hours end and held reminders are delivered. It may be earlier than the start — the window then runs overnight. A reminder due exactly at this time is delivered on time.',
   },
+  remindersLayout: {
+    title: 'Reminders opens in',
+    body: 'Which layout the Reminders page starts in when the address does not choose one.',
+    options: [
+      { value: 'list', label: 'List', desc: 'The sortable table of reminders. The default.' },
+      { value: 'calendar', label: 'Calendar', desc: 'A month or week grid with drag-to-reschedule.' },
+    ],
+  },
+  remindersScale: {
+    title: 'Calendar shows',
+    body: 'Which time scale the Reminders calendar opens on when the address does not choose one.',
+    options: [
+      { value: 'month', label: 'Month', desc: 'A 6-week month grid. The default.' },
+      { value: 'week', label: 'Week', desc: 'A 7-day hourly timeline.' },
+    ],
+  },
 }
 
 export const LANGUAGE_HELP: HelpMap = {

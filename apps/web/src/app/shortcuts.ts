@@ -8,12 +8,15 @@
  *   - `DataGrid`           → `components/data-grid/shortcut-meta.ts`
  *   - `RecordPage`         → `components/record-page/shortcut-meta.ts`
  *   - `LineGrid`           → `components/document/shortcut-meta.ts`
+ *   - `CalendarView`       → `components/calendar/shortcut-meta.ts`
  *   - saved views & favourites → `components/saved-views/shortcut-meta.ts`
  *   - a page's own keys    → `features/<module>/<page>/shortcuts.ts` (`ShortcutMeta`,
  *                            spread into `ListPage`'s `shortcuts` prop)
  * To add a page: give it a `shortcuts.ts` (or list its keys inline below when
  * they live in a bespoke handler), then add one group to `SHORTCUT_GROUPS`.
  */
+import { BELL_SHORTCUTS } from '@/app/shell/bell-shortcuts'
+import { CALENDAR_SHORTCUTS } from '@/components/calendar/shortcut-meta'
 import { DATA_GRID_SHORTCUTS } from '@/components/data-grid/shortcut-meta'
 import { DOCUMENT_REMINDER_SHORTCUTS, LINE_GRID_SHORTCUTS } from '@/components/document/shortcut-meta'
 import { LIST_EDITOR_SHORTCUTS, LIST_PAGE_SHORTCUTS, LIST_REMINDER_SHORTCUTS } from '@/components/list-page/shortcut-meta'
@@ -25,11 +28,11 @@ import { REGISTRATION_CANCEL_SHORTCUT, REGISTRATION_PRIMARY_SHORTCUT } from '@/f
 import {
   REMINDER_DONE_SHORTCUT,
   REMINDER_EDIT_SHORTCUT,
+  REMINDER_LAYOUT_SHORTCUT,
   REMINDER_NEW_SHORTCUT,
   REMINDER_OPEN_SHORTCUT,
   REMINDER_SNOOZE_SHORTCUT,
 } from '@/features/reminders/shortcuts'
-import { BELL_SHORTCUTS } from '@/app/shell/bell-shortcuts'
 import { PO_RECEIVE_SHORTCUT } from '@/features/purchasing/purchase-orders/shortcuts'
 import { PRICE_CHANGE_SHORTCUT, PRICE_TIER_SHORTCUT } from '@/features/purchasing/purchase-prices/shortcuts'
 import { type ShortcutEntry, shortcutEntry } from '@/lib/shortcuts'
@@ -125,10 +128,16 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     { combo: 'Delete a record that has open reminders', desc: 'Asks first: Keep reminders, Delete with the record, or Cancel — then the usual confirm. Undo brings the record and its reminders back.' },
   ]),
   group('reminders-page', 'Reminders page', [
-    ...[REMINDER_NEW_SHORTCUT, REMINDER_EDIT_SHORTCUT, REMINDER_DONE_SHORTCUT, REMINDER_SNOOZE_SHORTCUT, REMINDER_OPEN_SHORTCUT].map(
-      shortcutEntry,
-    ),
+    ...[
+      REMINDER_NEW_SHORTCUT,
+      REMINDER_EDIT_SHORTCUT,
+      REMINDER_DONE_SHORTCUT,
+      REMINDER_SNOOZE_SHORTCUT,
+      REMINDER_OPEN_SHORTCUT,
+      REMINDER_LAYOUT_SHORTCUT,
+    ].map(shortcutEntry),
   ]),
+  group('calendar', 'Calendar', CALENDAR_SHORTCUTS),
   group('reminders-bell', 'Reminders bell & pop-ups', [
     ...BELL_SHORTCUTS.filter((s) => s.combo !== 'Alt + B'),
     { combo: 'Open · Snooze · Done (on a pop-up)', desc: 'Act on a due reminder from its pop-up; closing it keeps the reminder in the bell.' },
