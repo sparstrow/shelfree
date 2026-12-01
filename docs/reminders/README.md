@@ -41,6 +41,22 @@ Built on `ListPage` with two deliberate template-option choices:
 - **Row / drawer actions:** **New reminder** (`N`), **Edit** (`E`, shown only when `canEdit && !notesHidden`), **Done** (`D`, when not done), **Snooze…** (`Z`, opens `SnoozeDialog` when not done), **Reopen** (when done), **Open record** (`O`, when not orphaned), and template **Delete** with Undo (blocked if `!canEdit`).
 - **States:** loading skeleton, error with refresh, empty (*"No reminders. Press N to add one."* on **Mine**; *"No <view> reminders."* on other views).
 
+### Calendar layout (2026-11-30)
+
+Spec: `docs/superpowers/specs/2026-11-30-reminders-calendar.md`. The Reminders page has a **List | Calendar** switch (*Layout*) in its top bar next to the view tabs, in both layouts, so switching moves nothing. The view tabs filter the calendar too (*Calendar + Mine* = my reminders on a calendar). URL: `?layout=calendar` (absent = the person's *Reminders opens in*, default list), `?scale=month|week` (absent = *Calendar shows*, default month), `?date=YYYY-MM-DD` (the period shown, absent = today). Key `L` switches layout.
+
+The calendar is a shared template, `components/calendar/CalendarView.tsx` (generic `CalendarEvent`s; Reminders adapts its rows). Date maths is pure in `domain/calendar.ts`.
+- **Month:** 6×7 grid starting on the workspace's **Week starts on** (Regional & format; the first screen that reads it). Up to 3 chips per day, then *+N more* (popover with the whole day). Days outside the month dimmed, today ringed.
+- **Week:** 7 day columns × 24 hours (48 px each), opened scrolled to the person's default reminder time; chips in their 30-minute slot, same-slot chips side by side (up to 3, then *+N*); a now-line in today's column.
+- **Header:** *‹ Today ›*, period title (*December 2026* / *30 Nov – 6 Dec 2026*), Month | Week switch.
+- **Chips:** one per reminder at its effective due (snoozed until, else due): time, record code, title. Colour + icon + text as the grid's Status — Open, Overdue (bad tone), Snoozed (bell-off), Done (muted, struck through, check). Orphaned reads *<NO> · deleted*. Notes are never on a chip.
+- **Projected repeats:** a repeating, not-done reminder also shows its later occurrences in the visible range (dashed, no status icon), from `occurrencesInRange` (stops at `repeatUntil`, 62 per series per range). View-only, never stored: clicking one opens the real reminder; they cannot be dragged or completed.
+- **Chip popover** (click / Enter): record (linked), due, notes or *Private note*, assignee, repeat; actions Open record, Edit, Done / Reopen, Snooze…, Delete (with Undo). Right-click a chip = the same actions.
+- **Create from a day:** click empty space in a day (month: default time) or a slot (week: that time), Enter on a focused day, right-click ▸ *New reminder on …*, or `N` → `ReminderDialog` with `initialDue`; the record is still picked.
+- **Drag to reschedule:** chips the person may edit (`canEdit`, not done, not projected). Month keeps the time; week takes the slot's time (15-minute snap). A drop writes `dueAt`, clears a snooze (back to Open) and `firedAt` (`reschedule` in `domain/reminders.ts`), then toasts *"REM00004 moved to 03/12/2026, 10:00"* with **Undo**. A past drop is allowed (fires at once, as in the editor). Esc cancels a drag; `Alt+←/→` moves the focused chip a day, `Alt+↑/↓` 15 minutes (week).
+- **Phone (< 768 px):** month shows a dot per day in the worst tone (overdue > open > snoozed > done, `worstTone`) and the selected day's agenda below; week is a 7-day agenda. No drag.
+- **States:** loading skeleton, error with Retry, empty period line *No reminders in <month>. Click a day to add one.*
+
 ### Reminders panel on a linked record (`RemindersPanel`)
 
 Code: `apps/web/src/components/reminders/RemindersPanel.tsx`, `ReminderRow.tsx`, `ReminderStatus.tsx`. Mounted automatically by the page templates when an opted-in page passes `reminders`:
@@ -260,6 +276,12 @@ All shortcuts are guarded by typing-target and open-layer checks and catalogued 
 | Reminders page | `Z` | Open the snooze dialog for the active reminder |
 | Reminders page | `O` | Open the linked record (disabled when orphaned) |
 | Reminders page | `←` / `→` (on view tabs) | Switch between the seven views |
+| Reminders page | `L` | Switch between list and calendar |
+| Calendar | `←` `→` `↑` `↓` · `PageUp` / `PageDown` · `T` · `M` / `W` | Move the focused day (week: day and hour) · previous / next period · today · month / week |
+| Calendar | `Enter` | On a day or slot: new reminder there; on a chip: its popover |
+| Calendar | `Alt + ←/→` · `Alt + ↑/↓` | Move the focused chip a day · 15 minutes (week) |
+| Calendar | Drag a chip · right-click a chip / a day | Reschedule (Esc cancels) · chip actions / *New reminder on …* |
+| Calendar (focused chip) | `E` `D` `Z` `O` | Same as on a list row |
 | Bell inbox | `↑` / `↓` | Move the active reminder row |
 | Bell inbox | `Enter` | Open the active reminder's linked record (unless orphaned) |
 | Bell inbox | `D` | Mark the active reminder done |
@@ -323,6 +345,8 @@ The caller is always derived from the authenticated session, never from the requ
 | `PATCH /reminders/:no` | Owner, assignee or Admin. `owner_id` immutable. If an Admin who is neither owner nor assignee edits a reminder, reject changes to `notes` (keep existing notes intact). Changing `dueAt` on a non-done reminder clears `snoozed_until` and `fired_at` and resets `status = 'open'`. |
 | `POST /reminders/:no/snooze` | `{ until }`. Validates `until > now` and `status != 'done'`; sets `status = 'snoozed'`, `snoozed_until`, clears `fired_at`. |
 | `POST /reminders/:no/complete` | Marks `status = 'done'` and, when repeating, generates and numbers the next occurrence in the same transaction (using `series_id` anchor day and duplicate-occurrence guard). Returns `{ done, next }`. |
+| `GET /reminders?view=&from=&to=` | Calendar: the view's reminders whose effective due falls in the date range (inclusive, workspace zone). Projected repeat occurrences may be returned per series or left to the client (rule: `occurrencesInRange`). |
+| `POST /reminders/:no/reschedule` | `{ dueAt }`. Owner, assignee or Admin; refused when done. Sets `due_at`, `status = 'open'`, clears `snoozed_until` and `fired_at` in one write; audit `reminder.updated` with old and new `dueAt`. |
 | `POST /reminders/:no/reopen` | Sets `status = 'open'`, clears `completed_at`, `completed_by`, `fired_at`. Leaves any already-created next occurrence untouched. |
 | `DELETE /reminders/:no` | Owner, assignee or Admin. |
 | `PATCH /workspace/reminders` | Owner/admin only. Validates `defaultTime` (`HH:MM`) and `snoozePresets.length >= 1`. |
@@ -360,4 +384,5 @@ The caller is always derived from the authenticated session, never from the requ
 - **Email is backend-only (Decision 9):** the prototype stores and validates delivery choices (`in-app`, `email`, `both`), while only in-app delivery fires in the browser.
 - **Shared dialog on the Reminders page (build note):** the Reminders page uses a read-only preview drawer and opens `ReminderDialog` for create/edit rather than duplicating a drawer `editor` form, keeping one form across every entry point.
 - **Deferred to backend / later stages:** real email sending, retry queue and `reminder_deliveries` log ([G-040](../gaps.md)); server-side push (SSE/WebSocket) replacing client timers and `BroadcastChannel`; UTC storage with workspace time-zone conversion; server-side visibility/redaction replacing the client's type guard; atomic record-delete transactions; `salesOrder` and `salesInvoice` linkable types (land with the Sales stage pages).
+- **Calendar layout (2026-11-30):** a second layout of the same page rather than a new route; built as the shared `CalendarView` template so production schedules, deliveries and sales follow-ups can reuse it. Drag-to-reschedule clears a snooze (a new due time replaces it). Repeats are projected in the view only. Out of scope: full-moon / Karthigai Deepam markers, day and year scales, a team calendar, ICS export / sync, other records' dates on the same calendar.
 - **Out of scope:** quiet hours, Pournami/lunar repeat, reminders on individual document lines, @-mentions, combined Activity panel.

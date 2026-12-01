@@ -183,8 +183,7 @@ Each entry: **id · title** — where, what is wrong or missing, why it was left
   `fmtDate()` in `lib/format.ts` now print the resolved block (workspace Regional & format, or the person's own date /
   number choice: Workspace default, Match my device, or a format of their own — G-039's format half). Default date format
   `DD/MM/YYYY` (5 Dec 2026 → `05/12/2026`). `todayLocal()` uses the workspace zone. `AppShell` draws the page again when
-  a save changes the format. Week start is stored but nothing shows a week yet (no calendar view); it applies when one
-  is built. Docs: `docs/regional/README.md`, `docs/personal-settings/README.md`.
+  a save changes the format. Week start is read by the Reminders calendar (2026-11-30). Docs: `docs/regional/README.md`, `docs/personal-settings/README.md`.
 
 - **G-049 · Long browser tests timed out under many parallel workers locally** (closed 2026-11-29) — the cause was
   load, not a bug: Playwright's default of half the cores (6 here) all share one Vite dev server, so the longest
